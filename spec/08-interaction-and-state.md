@@ -1,0 +1,227 @@
+# 8. Keyboard, Mouse, Undo, Sessions and Provenance
+
+---
+
+<a id="keyboard"></a>
+## 8.1 Keyboard
+
+### The focus guard
+
+Single-key shortcuts make triage fast, provided they never fire while typing. A single-key shortcut
+is suppressed when focus is in any editable field (line edits, text edits, spin boxes, editable
+combo boxes), when a popup or modal is open, or when focus is in a **table or list**. Item views
+have their keyboard type-ahead disabled, so letters never jump rows; `Ctrl+F` finds instead.
+
+Text-editing chords belong to text fields: `Ctrl+Backspace` deletes a word, and on X11 `Ctrl+D`
+deletes forward. *Clear filters* and *Clear selection* use those chords only when focus is outside
+a text field.
+
+### Keymap
+
+| Keys | Where | Action |
+|---|---|---|
+| `Ctrl+I` | global | Input files |
+| `Ctrl+O` · `Ctrl+S` · `Ctrl+Shift+S` | global | Open session · Save session · Save session as |
+| `Ctrl+,` · `Ctrl+Q` | global | Preferences · Quit |
+| `Ctrl+Z` · `Ctrl+Shift+Z` / `Ctrl+Y` | global | Undo · Redo |
+| `Ctrl+F` · `Ctrl+K` | global | Find · Command palette |
+| `Ctrl+Shift+F` | global | Toggle the Failing facet |
+| `Ctrl+D` · `Ctrl+Backspace` | outside text fields | Clear selection · Clear filters |
+| `Ctrl+1` … `Ctrl+4` · `Ctrl+0` | global | Maximize Map, Distribution, Inspector, Tables · Restore all |
+| `Ctrl+Shift+C` | global | Copy view reference |
+| `F1`, `?` | global / outside text | Keyboard and mouse reference |
+| `1` `2` · `E` `P` `G` | outside text | Window WIN / ELAPSE · Metric EFF / PWR / GND |
+| `U` | outside text | Readout unit `%` / `% (mV)` |
+| `T` | outside text | Rules dialog |
+| `/` | outside text | Quick filter |
+| `O` | outside text | Selection in context / only |
+| `K` · `X` | outside text | Keep · Exclude |
+| `]` · `[` | outside text | Next / previous hotspot |
+| `N` · `Shift+N` | outside text | Next / previous worst instance (within the current hotspot) |
+| `F`, `Home` | outside text | Fit |
+| `Z` · `Shift+Z` | outside text | Zoom to pinned · Zoom to selection |
+| `W` · `H` | outside text | Worst markers · Hotspots overlay |
+| `M` | outside text | Measure |
+| `L` | outside text | Layer strip |
+| hold `A` · `Shift+A` | outside text | Peek (hide the heatmap while held) · latch |
+| `PgUp` · `PgDn` | map or layer strip | Move the layer bracket up / down one metal |
+| arrows · `+` `=` / `-` | map | Pan by 10% of the view · Zoom about the view centre |
+| `Delete` | map | Delete the active SELECT box |
+| `Esc` | everywhere | the cascade below |
+
+**`Esc` cascade**, first applicable step only: close a popover or the palette → cancel an
+in-progress drag or measurement → release a box's edit handle → unpin → restore a maximized panel.
+`Esc` never clears SELECT.
+
+Every binding can be changed in the Preferences shortcut editor, which detects conflicts and
+imports and exports key maps. That matters on keyboard layouts where `?`, `/`, `[` and `]` need
+modifiers.
+
+---
+
+<a id="mouse"></a>
+## 8.2 Mouse
+
+No mouse gesture anywhere uses `Alt`: many Linux window managers take Alt+drag to move windows.
+Drags start after the platform drag distance (10 logical px by default).
+
+### Map
+
+| Gesture | Action |
+|---|---|
+| Move | hover readout in the status bar; histogram probe. The Inspector doesn't change. |
+| Click | pin the object under the pointer; click again to cycle through stacked objects |
+| Double-click an instance | pin and zoom to it |
+| Drag | replace the SELECT Box facet |
+| `Shift` + drag · `Ctrl+Shift` + drag | add a box · subtract a box |
+| `Ctrl` + drag | zoom to the box (SELECT untouched) |
+| Middle-drag, or `Space` + left-drag | pan. Toolbar controls never take keyboard focus, so `Space` can't press one. |
+| Wheel · `Shift` + wheel | zoom about the pointer · zoom 2× per notch |
+| Right-click | context menu ([5.9](05-map-power-grid-and-layers.md#hover)) |
+| Thumb buttons | Back / Forward |
+| Click the legend | colour popover |
+
+### Distribution
+
+| Gesture | Action |
+|---|---|
+| Hover a bar (150 ms) | brush its members on the map |
+| Drag across the plot | replace the SELECT value facet |
+| Wheel over the plot · `Ctrl` + wheel | zoom the x axis · zoom the colour range |
+| Ramp bar: drag a handle · `Shift` + drag | move that end of the range · without snapping |
+| Ramp bar: drag between the handles · wheel · double-click | slide the range · zoom the range · automatic range |
+
+### Layer strip and lists
+
+Click a row to toggle it; drag down the checkboxes to paint a range; drag the bracket's handles
+([5.8](05-map-power-grid-and-layers.md#bracket)); `S` on hover solos a row.
+
+### Numeric fields
+
+Numeric fields respond to the wheel **only while they have keyboard focus**, so scrolling past a
+field can't change it. `Shift` + wheel takes coarse steps. A run of wheel steps is one undo step
+(350 ms idle closes it).
+
+---
+
+<a id="palette"></a>
+## 8.3 The command palette
+
+`Ctrl+K` (or the header's search field) opens a fuzzy palette over **commands**, each shown with its
+shortcut, and over **objects**: instances, cells, nets, layers, hotspots, pads, switches, rules and
+sets. Typing `clk_buf_14` and `Enter` pins and zooms to it.
+
+---
+
+<a id="progress"></a>
+## 8.4 Long operations
+
+Anything expected to take more than about 300 ms shows determinate progress with named stages,
+elapsed time and an estimate, offers **Cancel**, and leaves the rest of the UI usable. That covers
+loading (with the DEF's instances and PG shapes read in parallel), hotspot clustering, regex
+filters over tens of millions of names, and full-table sorts. Progress is shown in the window,
+never only on stdout.
+
+---
+
+<a id="undo"></a>
+## 8.5 Undo
+
+Undo works on snapshots of the analytical state, and it is trustworthy enough to experiment with:
+
+| Undoable | Not undoable |
+|---|---|
+| Quantity, family and readout unit | Camera moves (navigation history covers them, [5.10](05-map-power-grid-and-layers.md#navigation)) |
+| The heat net selection | Grid-net and layer visibility, including bracket moves |
+| Rule edits (all in WHAT-IF) | Hover, scroll positions, panel sizes |
+| FILTER and SELECT: add, edit, toggle, negate, remove, clear, Keep, Exclude | Loading or unloading inputs |
+| The colour specification | |
+
+- **Gestures coalesce:** a drag of a ramp handle, a colour-wheel drag or a run of wheel steps pushes
+  one snapshot when it starts, updates live, and closes on release or after 350 ms idle. `Esc`
+  during a gesture rolls it back.
+- **Quantity flips coalesce:** `E P G E` within about 2 s is one step, so exploring quantities
+  doesn't bury the rule edit you want to undo.
+- **Edit → History** lists the labelled steps (`Rule clk_tree 6.5 → 6.0 %`, `Keep selection`,
+  `Mode → Ramp`). Click a step to jump to it; the current position is highlighted.
+
+---
+
+<a id="sessions"></a>
+## 8.6 Sessions and preferences
+
+| | Session (`*.gav.json`) | Preferences (`~/.config/grid-analysis-viewer/prefs.json`) |
+|---|---|---|
+| Purpose | reproduce a view for a colleague, or resume a review tomorrow | personal ergonomics across all runs |
+| Contents | the run list (one run today) with a **fingerprint per input file**; quantity and family; the heat net selection; rules source, hash and WHAT-IF diff; FILTER, SELECT and Sets; the pinned object (any type); **camera**; overlay, grid-net and layer visibility and the bracket position; colour specification; histogram settings; the current table tab; the app version | everything in the Preferences dialog ([2.8](02-workspace-layout-and-top-chrome.md#modals)) |
+| Never | personal ergonomics | anything that changes a verdict or a count |
+
+- **Fingerprints** record each input's path, size, modification time and a content hash (of the
+  header and a sample).
+- **Opening a session checks it first.** If the loaded data differs from its fingerprints, a
+  preflight shows what will and won't apply (`instances matched 98.2 % · 2 boxes outside the die ·
+  rules file changed`) and offers *Apply anyway*, *Open its data in a new window*, or *Cancel*.
+- **Document behaviour:** the window title shows design, run and session name, with a dirty
+  marker; quitting with unsaved changes prompts; recent sessions are listed; autosave runs
+  periodically, with crash recovery.
+- **Copy view reference** (`Ctrl+Shift+C`) copies a command line that reproduces the current view,
+  for tickets and chat:
+
+```
+grid-analysis-viewer /proj/runs/core_tile_top/ir_r12 --quantity WIN.EFF \
+  --pin u_core_top/u_math_cluster_2/u_clk_spine/u_clk_buf_14 --view 210.0,515.0,220.0,522.0 \
+  --rules /proj/signoff/ir_rules.json
+```
+
+---
+
+<a id="provenance"></a>
+## 8.7 Provenance on everything the viewer emits
+
+A screenshot of an IR map is a claim about signoff, so it carries its context.
+
+- **Screenshots** (GUI and headless) get a footer strip, on by default:
+  `core_tile_top · dynamic_vec · WIN·EFF · nets: all · Rules: project ir_rules.json (WHAT-IF: 1
+  change) ·
+  scope: FILTER rule=clk_tree › WIN·EFF≥2.0% · Signoff, max per pixel · viewer <version> ·
+  2026-12-01 · fp 3f9a`.
+  The same fields are embedded as PNG text chunks for tools. The scale bar is included.
+- **Exports** write a sidecar `*.meta.json` with the same fields.
+- **Sessions** carry input fingerprints (above).
+- **About** shows the version, build hash and Qt version, for bug reports and for the stamps.
+
+---
+
+<a id="headless"></a>
+## 8.8 Headless use
+
+With an offscreen platform, `--screenshot <out.png>` renders the full GUI at a chosen resolution
+after loading the run, `--def`, `--lef` and `--session`, for regression dashboards and reports on
+compute nodes. Headless screenshots carry the provenance footer. JSON reports and a non-zero exit
+on FAIL are planned ([9.7](09-roadmap-and-future.md#ci)).
+
+---
+
+<a id="remote"></a>
+## 8.9 Remote-display mode
+
+Signoff GUIs commonly run on compute farms and are viewed over remote-desktop software or X11
+forwarding, where every full-canvas repaint crosses the network and subtle gradients compress badly.
+**Remote-display mode**, suggested automatically when the display looks remote:
+
+- histogram brushing on click instead of hover;
+- no animations;
+- hover updates capped at about 20 Hz;
+- stronger control outlines and flat chrome fills.
+
+---
+
+<a id="partial-states"></a>
+## 8.10 Partial and degraded states
+
+| State | Behaviour |
+|---|---|
+| No run loaded | the empty state ([2.7](02-workspace-layout-and-top-chrome.md#empty-state)) |
+| Switched nets but no switch report | the *ideal switches* warning ([3.2](03-data-model-and-signoff-rules.md#power-states)); the Switches table and *Where the drop goes* are disabled with a reason |
+| Static run | no window dimension; no waveforms |
+| A supply net without a nominal | its arcs are NA (`no nominal`) and the net is named in an error |
