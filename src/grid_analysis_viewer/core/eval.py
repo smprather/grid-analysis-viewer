@@ -3,7 +3,7 @@
 Implements chapter 3: severity ``s = value / limit`` (both in %), the single
 fail predicate ``value > limit + 1e-6``, AT RISK (``g < s <= 1``), over-limit
 amounts, the rule set with first-match/strictest resolution, the design verdict
-matrix, and hotspot clustering.
+(FAIL, INCOMPLETE, PASS or NO VERDICT, 3.8), and hotspot clustering.
 """
 
 from __future__ import annotations
@@ -36,13 +36,19 @@ class RuleSet:
     rules: list[Rule]
     resolution: str = "first match"   # "first match" | "strictest match"
     guard_band: float = 0.9
-    unknown_policy: str = "na"        # how arcs without a limit are treated
+    unknown_policy: str = "unknown"   # "unknown" (default) | "fail": how unknown arcs count (3.3)
 
 
-def default_rule_set() -> RuleSet:
-    """Built-in rule set: one ``default`` rule at 10% on WIN·EFF."""
+def default_rule_set(run=None) -> RuleSet:
+    """Built-in rule set (3.4): one ``default`` rule at 10% on the signoff result's first window's
+    EFF, or on EFF for a static signoff result. Without a run, the window is ``WIN``."""
+    quantity = "WIN·EFF"
+    if run is not None:
+        ref = signoff_ref(run)
+        if ref is not None:
+            quantity = f"{ref.windows[0]['name']}·EFF" if ref.windows else "EFF"
     return RuleSet(
-        rules=[Rule(name="default", applies_to=["WIN·EFF"], limit_pct=10.0)],
+        rules=[Rule(name="default", applies_to=[quantity], limit_pct=10.0)],
         resolution="first match",
         guard_band=0.9,
     )
@@ -107,7 +113,22 @@ class ArcEval:
     fail: bool = False
     at_risk: bool = False
     over_limit_pct: Optional[float] = None   # value - limit (signed)
-    na_reason: Optional[str] = None          # "no nominal" | "no data" | None
+    na_reason: Optional[str] = None          # an NA reason of 3.3, or None
+
+
+def signoff_ref(run):
+    """The catalog entry of the run's signoff result, or None."""
+    return next((r for r in run.manifest.results if r.id == run.signoff_result_id), None)
+
+
+def split_quantity(quantity: str) -> tuple[Optional[str], str]:
+    """``"WIN·EFF"`` → ``("WIN", "EFF")``; ``"EFF"`` → ``(None, "EFF")``."""
+    window, _, metric = quantity.rpartition("·")
+    return (window or None), metric
+
+
+# NA reasons a result table may give for a null (chapter 10); anything else is `no data`.
+RUN_NA_REASONS = {"unconnected": "unconnected", "no_activity": "no activity"}
 
 
 def evaluate_arc(run, result_id: str, window: Optional[str], metric: str,
@@ -120,10 +141,14 @@ def evaluate_arc(run, result_id: str, window: Optional[str], metric: str,
     volts = run.result_value(result_id, arc_id, column)
     arc = run.arcs[arc_id]
     nominal = run.nominal_for_net(arc.power_net)
+    supply = run.supply_for_net(arc.power_net)
     na_reason: Optional[str] = None
     value_pct: Optional[float] = None
-    if volts is None:
-        na_reason = "no data"
+    # Reasons come from the run, never from inference (3.3).
+    if supply is not None and supply.state == "off":
+        na_reason = "off"
+    elif volts is None:
+        na_reason = RUN_NA_REASONS.get(run.result_cell(result_id, arc_id, "na_reason"), "no data")
     elif nominal is None:
         na_reason = "no nominal"
     else:
@@ -206,43 +231,120 @@ class VerdictRow:
 
 @dataclass
 class DesignVerdict:
-    status: str          # "PASS" | "FAIL" | "NO VERDICT"
+    status: str          # "FAIL" | "INCOMPLETE" | "PASS" | "NO VERDICT" (3.8)
     failing_instances: int
     total_instances: int
     worst_severity: Optional[float]
     by_quantity: dict[str, VerdictRow]
-    not_evaluated: list[str]
-    unknown: list[str]
+    not_evaluated: list[str]          # excluded by power state, e.g. "VDD_SW off (3 pins not evaluated)"
+    unknown: list[str]                # unknown arcs by reason, e.g. "12 no data"
+    unknown_arcs: list[int] = field(default_factory=list)
+    disconnected_arcs: list[int] = field(default_factory=list)
+    failing_instance_ids: list[int] = field(default_factory=list)
 
 
 def design_verdict(run, result_id: str, window: Optional[str], metric: str,
-                   all_arc_ids: list[int],
-                   evals: list[ArcEval]) -> DesignVerdict:
-    """Compute the design verdict for one quantity of the signoff result."""
-    failing = sum(1 for e in evals if e.fail)
-    total = len(all_arc_ids)
-    worst = max((e.severity for e in evals if e.severity is not None), default=None)
-
+                   all_arc_ids: list[int], evals: list[ArcEval],
+                   unknown_policy: str = "unknown") -> DesignVerdict:
+    """The verdict for one quantity of one result over ``all_arc_ids``; see ``run_verdict``."""
     quantity = f"{window}·{metric}" if window else metric
-    row = VerdictRow(
-        quantity=quantity,
-        failing=failing,
-        total=total,
-        worst_severity=worst,
-    )
+    return _verdict(run, result_id, all_arc_ids, {quantity: evals}, unknown_policy)
 
-    status = "NO VERDICT" if result_id != run.signoff_result_id else \
-        ("FAIL" if failing > 0 else "PASS")
 
+def run_verdict(run, rules: RuleSet) -> DesignVerdict:
+    """The design verdict (3.8): the signoff result, every quantity an enabled rule applies to,
+    and the run's whole inventory. It takes nothing from a view, so nothing a view does changes it.
+    """
+    inventory = list(range(len(run.arcs)))
+    quantities = list(dict.fromkeys(q for r in rules.rules if r.enabled for q in r.applies_to))
+    result_id = run.signoff_result_id
+    evals_by_quantity = {}
+    if result_id is not None:
+        for q in quantities:
+            window, metric = split_quantity(q)
+            evals_by_quantity[q] = evaluate_view(run, result_id, window, metric, rules, inventory)
+    return _verdict(run, result_id, inventory, evals_by_quantity, rules.unknown_policy)
+
+
+def _verdict(run, result_id: Optional[str], inventory: list[int],
+             evals_by_quantity: dict[str, list[ArcEval]], unknown_policy: str) -> DesignVerdict:
+    """Combine quantities: an instance fails if it fails in any quantity, and an arc is unknown if
+    it is unknown in any. An inventory arc without an evaluation is unknown, so a caller that
+    evaluates too little gets INCOMPLETE, never PASS."""
+    total = len({run.arcs[aid].instance_id for aid in inventory})
+    failing: set[int] = set()
+    disconnected: set[int] = set()
+    unknown_reason: dict[int, str] = {}
+    off_net: dict[int, str] = {}
+    rows: dict[str, VerdictRow] = {}
+    for quantity, evals in evals_by_quantity.items():
+        by_arc = {e.arc_id: e for e in evals}
+        q_failing: set[int] = set()
+        for aid in inventory:
+            e = by_arc.get(aid)
+            reason = "not evaluated" if e is None else e.na_reason
+            if e is not None and e.fail:
+                q_failing.add(e.instance_id)
+            if reason is None:
+                continue
+            if reason == "off":
+                off_net[aid] = run.arcs[aid].power_net
+            elif reason == "unconnected":
+                disconnected.add(aid)
+            else:
+                unknown_reason.setdefault(aid, reason)
+                if unknown_policy == "fail":
+                    q_failing.add(run.arcs[aid].instance_id)
+        worst = max((e.severity for e in evals if e.severity is not None), default=None)
+        rows[quantity] = VerdictRow(quantity=quantity, failing=len(q_failing), total=total,
+                                    worst_severity=worst)
+        failing |= q_failing
+
+    if result_id is None or result_id != run.signoff_result_id:
+        status = "NO VERDICT"
+    elif failing or disconnected:
+        status = "FAIL"
+    elif unknown_reason or not evals_by_quantity:
+        status = "INCOMPLETE"
+    else:
+        status = "PASS"
+
+    by_reason: dict[str, int] = {}
+    for reason in unknown_reason.values():
+        by_reason[reason] = by_reason.get(reason, 0) + 1
+    by_net: dict[str, int] = {}
+    for net in off_net.values():
+        by_net[net] = by_net.get(net, 0) + 1
+    worsts = [r.worst_severity for r in rows.values() if r.worst_severity is not None]
     return DesignVerdict(
         status=status,
-        failing_instances=failing,
+        failing_instances=len(failing),
         total_instances=total,
-        worst_severity=worst,
-        by_quantity={quantity: row},
-        not_evaluated=[],
-        unknown=[],
+        worst_severity=max(worsts, default=None),
+        by_quantity=rows,
+        not_evaluated=[f"{net} off ({n:,} pin{'' if n == 1 else 's'} not evaluated)"
+                       for net, n in by_net.items()],
+        unknown=[f"{n:,} {reason}" for reason, n in by_reason.items()],
+        unknown_arcs=sorted(unknown_reason),
+        disconnected_arcs=sorted(disconnected),
+        failing_instance_ids=sorted(failing),
     )
+
+
+def verdict_chip_text(v: DesignVerdict) -> str:
+    """The header chip of 3.8, e.g. ``▲ FAIL 655 · 37 disconnected · 12 no data``."""
+    if v.status == "NO VERDICT":
+        return "NO VERDICT · display only"
+    if v.status == "FAIL":
+        head = f"▲ FAIL {v.failing_instances:,}" if v.failing_instances else "▲ FAIL"
+    elif v.status == "INCOMPLETE":
+        head = "⚠ INCOMPLETE"
+    else:
+        head = "✓ PASS"
+    parts = [head]
+    if v.disconnected_arcs:
+        parts.append(f"{len(v.disconnected_arcs):,} disconnected")
+    return " · ".join(parts + v.unknown + v.not_evaluated)
 
 
 # --------------------------------------------------------------------------- #

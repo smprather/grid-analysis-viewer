@@ -21,8 +21,8 @@ from PyQt6 import QtCore
 from grid_analysis_viewer.core.eval import (
     cluster_hotspots,
     default_rule_set,
-    design_verdict,
-    evaluate_view,
+    run_verdict,
+    verdict_chip_text,
 )
 from grid_analysis_viewer.remote.grab import GrabDumper, to_jsonable
 from grid_analysis_viewer.gui.state import AppState, SelectionState, View
@@ -127,7 +127,7 @@ class RemoteControl:
             self._window.run = run
 
             st: AppState = self._window.state
-            st.view = View()
+            st.view = View.for_signoff(run)
             all_ids = {inst.instance_id for inst in run.instances}
             st.selection = SelectionState(D=set(all_ids), F=set(all_ids),
                                           Sel=set(all_ids))
@@ -303,20 +303,9 @@ class RemoteControl:
         self._require_run()
 
         def work() -> dict[str, Any]:
-            run = self._window.run
-            v = self._window.state.view
-            rules = default_rule_set()
-            arc_ids = []
-            for inst in run.instances:
-                arcs = run.arcs_by_instance.get(inst.instance_id, [])
-                if arcs:
-                    arc_ids.append(arcs[0])
-            evals = evaluate_view(run, v.result_id, v.window, v.metric, rules,
-                                  arc_ids)
-            verdict = design_verdict(run, v.result_id, v.window, v.metric,
-                                     list(self._window.state.selection.D),
-                                     evals)
-            return to_jsonable(verdict)
+            # The design verdict covers the whole run; the view takes no part (3.8).
+            verdict = run_verdict(self._window.run, default_rule_set(self._window.run))
+            return {**to_jsonable(verdict), "chip": verdict_chip_text(verdict)}
 
         return self._on_main(work)
 

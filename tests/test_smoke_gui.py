@@ -128,3 +128,70 @@ def test_headless_render(app):
         painter.end()
         assert not pix.isNull()
         window.close()
+
+
+NO_NOMINAL = [{"net": "VDD_CORE", "kind": "power"}, {"net": "VSS", "kind": "ground"}]
+
+
+def _two_instance_window(tmp, supplies=None):
+    """i0 at 5 % and i1 at 9 % of nominal: both pass the default 10 % rule."""
+    instances = [
+        {"instance_id": 0, "name": "top/i0", "master": "INV_X1", "x_um": 10.0, "y_um": 10.0},
+        {"instance_id": 1, "name": "top/i1", "master": "INV_X1", "x_um": 40.0, "y_um": 10.0},
+    ]
+    masters = [{"name": "INV_X1", "classes": ["logic"], "attributes": [], "pg_pins": []}]
+    arcs = [
+        {"instance_id": i, "power_pin": "VDD", "power_net": "VDD_CORE", "ground_pin": "VSS"}
+        for i in (0, 1)
+    ]
+    arc_values = {
+        0: {"WIN.pwr_v": 0.0375, "WIN.gnd_v": 0.0, "WIN.eff_v": 0.0375},
+        1: {"WIN.pwr_v": 0.0675, "WIN.gnd_v": 0.0, "WIN.eff_v": 0.0675},
+    }
+    bdir = make_bundle(tmp, instances, masters, arcs, supplies=supplies,
+                       results=[{"id": "dyn", "kind": "ir_dynamic", "label": "Dyn",
+                                 "signoff": True, "carrier": "arc", "file": "dyn.parquet",
+                                 "windows": [{"name": "WIN", "start_s": 1.0e-9, "end_s": 1.1e-9}],
+                                 "arc_values": arc_values}])
+    return MainWindow(Run.from_bundle(load_bundle(bdir)))
+
+
+@pytest.mark.gui
+def test_header_chip_pass_uses_ok_token(app):
+    with tempfile.TemporaryDirectory() as tmp:
+        window = _two_instance_window(tmp)
+        assert window.header.verdict.text() == "✓ PASS"
+        assert "#7FB2E5" in window.header.verdict.styleSheet()
+        window.close()
+
+
+@pytest.mark.gui
+def test_header_chip_incomplete_uses_warn_token(app):
+    with tempfile.TemporaryDirectory() as tmp:
+        window = _two_instance_window(tmp, supplies=NO_NOMINAL)
+        assert window.header.verdict.text() == "⚠ INCOMPLETE · 2 no nominal"
+        assert "#E0A03A" in window.header.verdict.styleSheet()
+        window.close()
+
+
+@pytest.mark.gui
+def test_inspector_never_styles_an_instance_as_pass(app):
+    """PASS styling belongs to the design verdict alone (3.8)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        window = _two_instance_window(tmp)
+        window.state.selection.pinned = 0
+        window.inspector._refresh()
+        assert window.inspector.verdict.text() == "within limit"
+        assert "#7FB2E5" not in window.inspector.verdict.styleSheet()
+        window.close()
+
+
+@pytest.mark.gui
+def test_inspector_shows_an_unknown_instance_as_na(app):
+    with tempfile.TemporaryDirectory() as tmp:
+        window = _two_instance_window(tmp, supplies=NO_NOMINAL)
+        window.state.selection.pinned = 0
+        window.inspector._refresh()
+        assert window.inspector.verdict.text() == "NA · no nominal"
+        assert "#9AA1AE" in window.inspector.verdict.styleSheet()
+        window.close()

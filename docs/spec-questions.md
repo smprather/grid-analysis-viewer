@@ -1,8 +1,9 @@
 # Spec questions and implementation decisions
 
-Per [AGENTS.md §2](AGENTS.md#2): when the implementation needs a decision the spec doesn't make,
-or the spec looks wrong, record it here. Then take the simplest option that keeps to the spec's
-tenets ([spec/README §2](spec/README.md#design-tenets)).
+Per [AGENTS.md section 2](../AGENTS.md#2-the-specification-is-the-source-of-truth): when the
+implementation needs a decision the spec doesn't make, record it here. Then take the simplest option
+that keeps to the spec's tenets ([spec README section 2](../spec/README.md#2-design-tenets)), or
+settle it in the spec.
 
 ## Q1 · Implementation language and UI toolkit
 
@@ -27,17 +28,18 @@ GUI contract.
 instance has one arc. Normalized-severity arc choice is deferred.
 
 **Risk:** Multi-arc instances (dual-rail SRAMs, level shifters, retention flops) show the wrong
-arc's value in the heatmap and Inspector.
+arc's value in the heatmap and Inspector. The design verdict is not affected: `run_verdict`
+evaluates every arc.
 
 ## Q3 · Default rule set
 
 **Question:** Spec §3.4: the built-in rule set is "one `default` rule at 10.0% on the first
 window's `EFF` (on `EFF` for a static signoff result)".
 
-**Decision:** Prototype uses one `default` rule at 10.0% on `WIN·EFF` for dynamic results and
-`EFF` for static results, matching the signoff-result resolution in `core/model.py`.
+**Decision:** `default_rule_set(run)` gives one `default` rule at 10.0% on the signoff result's
+first window's `EFF`, or on `EFF` for a static signoff result.
 
-**Status:** Consistent with spec for dynamic results; static-result mapping follows spec.
+**Status:** Implemented and tested.
 
 ## Q4 · Hotspot likely cause
 
@@ -68,3 +70,35 @@ clamped at 2.0. `NA` uses the `na` token.
 **Risk:** Colours differ slightly from the spec's OKLab interpolation; `spec/tools/check_tokens.py`
 validates the token stops, not the prototype's interpolation. Re-check before using the ramp for
 signoff screenshots.
+
+## Q7 · The status word on the instance card
+
+**Question:** Spec 3.8 reserves PASS styling for the design verdict and shows a subset with zero
+failures as neutral, but doesn't name the word the Inspector's instance card uses for one instance.
+
+**Decision:** `▲ FAIL` in `fail` for a failing instance; `NA · <reason>` in `na` for an unknown or
+excluded one; otherwise `within limit` in `text_primary`.
+
+**Status:** Implemented and tested.
+
+## Q8 · An inventory arc the caller didn't evaluate
+
+**Question:** `design_verdict` takes the inventory and the evaluations separately. What if an arc of
+the inventory has no evaluation?
+
+**Decision:** It counts as unknown (reason `not evaluated`), so a caller that evaluates too little
+gets `INCOMPLETE`, never a false `PASS`.
+
+**Status:** Implemented and tested.
+
+## Settled in the spec
+
+The decisions from issue #1 are now in the spec itself:
+
+| Topic | Where |
+|---|---|
+| Layer browsing: the Layers sidebar, the browsable stack, layer colours, the Display popover | [5.7](../spec/05-map-power-grid-and-layers.md#layers), [5.8](../spec/05-map-power-grid-and-layers.md#bracket) |
+| Evidence: the inventory, NA reasons from the run, supply identity, the `INCOMPLETE` verdict, atomic loads, conformance fixtures | [3.1](../spec/03-data-model-and-signoff-rules.md#session), [3.3](../spec/03-data-model-and-signoff-rules.md#na), [3.8](../spec/03-data-model-and-signoff-rules.md#verdict), [11.4.1](../spec/11-synthetic-data.md#fixtures) |
+| Mouse and keyboard bindings are the design, not defaults; `C` centres on the pointer | [8.1](../spec/08-interaction-and-state.md#keyboard), [8.2](../spec/08-interaction-and-state.md#mouse) |
+| The performance gate is one reference workload, measured locally and over a real remote desktop | [9.17](../spec/09-roadmap-and-future.md#validation) |
+| Grid EM is in scope | [9.11](../spec/09-roadmap-and-future.md#grid-data) |

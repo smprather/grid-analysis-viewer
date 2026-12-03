@@ -207,16 +207,17 @@ class Run:
             self._row_cache[key] = cache
         return cache
 
-    def result_value(self, result_id: str, arc_id: int, column: str) -> float | None:
-        """Return a single value cell from an arc-carried result table, or None."""
+    def result_cell(self, result_id: str, arc_id: int, column: str):
+        """Return one raw cell of an arc-carried result table, or None (no table, column or row)."""
         table = self.results.get(result_id)
         if table is None or column not in table.column_names:
             return None
-        cache = self._row_cache_for(table)
-        row = cache.get((arc_id,))
-        if row is None:
-            return None
-        v = row.get(column)
+        row = self._row_cache_for(table).get((arc_id,))
+        return None if row is None else row.get(column)
+
+    def result_value(self, result_id: str, arc_id: int, column: str) -> float | None:
+        """Return a single value cell from an arc-carried result table, or None."""
+        v = self.result_cell(result_id, arc_id, column)
         return None if v is None else float(v)
 
     def result_columns(self, result_id: str) -> list[str]:

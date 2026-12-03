@@ -1,42 +1,58 @@
 # Implementation notes
 
 This repository holds the Grid Analysis Viewer design specification in `spec/` and an exploratory
-implementation of it. The implementation is **not** the spec: where they disagree, the spec wins.
+implementation of it. The spec is the source of truth: where the two disagree, one of them has a bug,
+and behaviour changes spec first ([AGENTS.md](../AGENTS.md)).
 
 ## What's here
 
 | Path | Contents |
 |---|---|
-| `spec/` | The GUI design specification (11 chapters). Maintained upstream; do not edit. |
+| `spec/` | The design specification (11 chapters), the source of truth. |
 | `src/grid_analysis_viewer/` | Exploratory Python implementation (PyQt6 + pyarrow). |
-| `tests/` | Unit tests and a headless smoke test. |
+| `src/grid_analysis_viewer/remote/` | Remote-control API over HTTP ([REMOTE_CONTROL.md](REMOTE_CONTROL.md)). |
+| `tests/` | Unit tests and headless GUI tests. |
 | `pyproject.toml` | Project metadata, script entry point, pytest markers. |
-| `scripts/check_neutral_terms.py` | Enforces tool neutrality; must exit 0 before every commit. |
+| `scripts/check_neutral_terms.py` | Enforces tool neutrality. |
+| `scripts/check_links.py` | Checks that every relative Markdown link and anchor resolves. |
 
 ## Implementation state (vertical slice)
 
-Built against the spec's suggested build order ([spec/README §6](spec/README.md#build-order)):
+Built in the spec's build order ([spec README section 6](../spec/README.md#build-order)):
 
 1. **Data** — done (subset): run-bundle reader for `manifest.json` + Apache Parquet tables
    (`core/reader.py`, `core/model.py`). The DEF/LEF reader and the bundle writer are not yet
    implemented; `gav-synth` does not exist in this repo.
 2. **Truth model** — done (subset): supplies with nominal inheritance, arcs, units (percent of
-   nominal is the unit of record), rules, evaluation, views, worst, percentals and the verdict
-   (`core/eval.py`). Headless unit-tested against synthetic bundles.
+   nominal is the unit of record), rules, evaluation, views, worst, percentiles and the design
+   verdict (`core/eval.py`), unit-tested headless against synthetic bundles. The verdict
+   (`run_verdict`, 3.8):
+   - has four states, `FAIL`, `INCOMPLETE`, `PASS` and `NO VERDICT`, and the chip text of 3.8;
+   - covers every arc of the run and every quantity an enabled rule applies to, and takes no input
+     from the view;
+   - reads NA reasons from the run (`off` from the supply's state, `unconnected` and `no activity`
+     from `na_reason`, otherwise `no data`), and honours the unknown policy (`unknown` or `fail`).
+
+   Not yet: the inventory and supply-identity checks against the DEF (they need the DEF reader),
+   switch rules and rules files.
 3. **Map** — done (subset): canvas, signoff-ramp heatmap, instance outlines, pinned crosshair,
    wheel zoom/pan, scale bar, hover and picking (`gui/canvas.py`).
-4. **Chrome** — done (subset): header with run/result/rules/verdict chips, scope bar, KPI strip,
-   status bar (`gui/header.py`, `gui/scopebar.py`, `gui/kpi.py`, `gui/app.py`).
+4. **Chrome** — done (subset): header with run/result/rules/verdict chips (the verdict chip in its
+   state's token colour), scope bar, KPI strip, status bar (`gui/header.py`, `gui/scopebar.py`,
+   `gui/kpi.py`, `gui/app.py`). A run opens on its signoff result's first window.
 5. **Triage** — done (subset): Navigator verdict/rules/hotspots/worst list, Inspector pinned
-   instance card (`gui/navigator.py`, `gui/inspector.py`).
+   instance card, which never uses PASS styling (`gui/navigator.py`, `gui/inspector.py`).
 
 Not yet implemented: Distribution panel, Tables tab, Trace tab and overlay, Rules editor,
-sessions, undo, command palette beyond the stub, LRP trace rendering, DEF/LEF reading, bundle
-writer, `gav-synth`.
+sessions, undo, command palette beyond the stub, LRP trace rendering, DEF/LEF reading (and with it
+the power grid, the Layers sidebar and bracket, and the inventory and supply checks), the Display
+popover, atomic publication of loads, the bundle writer, and `gav-synth` with its golden runs and
+conformance fixtures ([11.4.1](../spec/11-synthetic-data.md#fixtures)).
 
 ## How to run
 
-Tests need PyQt6 and pyarrow. In a venv with those installed:
+Tests need PyQt6, pyarrow, pytest and pytest-qt (the `dev` dependency group of `pyproject.toml`).
+In a venv with those installed:
 
 ```
 QT_QPA_PLATFORM=offscreen PYTHONPATH=src python3 -m pytest tests/ -q
@@ -52,14 +68,17 @@ The CLI entry point (`pyproject.toml [project.scripts]`) is
 ## Checks before every commit
 
 ```
-python3 scripts/check_neutral_terms.py src/ tests/ pyproject.toml
+python3 scripts/check_neutral_terms.py
+python3 scripts/check_links.py
 python3 spec/tools/check_tokens.py
+QT_QPA_PLATFORM=offscreen PYTHONPATH=src python3 -m pytest tests/ -q
 ```
 
-The first must exit 0. The second checks colour tokens in `spec/`; it is run against the spec,
-not the implementation.
+Each must exit 0. The first scans the whole repository; the second checks every relative link and
+anchor; the third checks the colour tokens of chapter 1 and every figure quoted for them; the last
+runs the tests. No file may contain a tab character.
 
-## Data discipline (spec §3)
+## Data discipline (AGENTS.md section 3)
 
 All data is synthetic, generated by `gav-synth` (spec chapter 11), which does not exist in this
 repository. Generated data is written outside the repository (or under `target/` for tests) and

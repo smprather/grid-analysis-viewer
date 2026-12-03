@@ -16,6 +16,15 @@ class View:
     result_id: str = "dyn"
     window: Optional[str] = None      # e.g. "WIN" or None for static
     metric: str = "EFF"               # "EFF" | "PWR" | "GND" | a field name
+
+    @classmethod
+    def for_signoff(cls, run) -> "View":
+        """The view a run opens on: the signoff result's first window, EFF (3.4)."""
+        from grid_analysis_viewer.core.eval import signoff_ref
+        ref = signoff_ref(run)
+        if ref is None:
+            return cls()
+        return cls(result_id=ref.id, window=ref.windows[0]["name"] if ref.windows else None)
     color_mode: str = "Signoff"       # "Signoff" | "Ramp" | "Bands"
     readout_mv: bool = False          # % (mV) vs %
 

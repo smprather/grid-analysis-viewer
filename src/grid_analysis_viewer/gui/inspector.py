@@ -9,6 +9,7 @@ class Inspector(QtWidgets.QWidget):
     def __init__(self, state, run, parent=None):
         super().__init__(parent)
         self.state = state
+        self.run = run
         self.evals: list = []
 
         layout = QtWidgets.QVBoxLayout(self)
@@ -91,12 +92,17 @@ class Inspector(QtWidgets.QWidget):
             self.severity.setText("")
             self.details.setText("")
             return
+        # PASS styling belongs to the design verdict alone (3.8): an instance within its limit is
+        # neutral, and an unknown one is NA, never a pass.
         if e.fail:
             self.verdict.setText("▲ FAIL")
             self.verdict.setStyleSheet("color: #FF7070; font-size: 11pt; font-weight: 600;")
+        elif e.na_reason is not None:
+            self.verdict.setText(f"NA · {e.na_reason}")
+            self.verdict.setStyleSheet("color: #9AA1AE; font-size: 11pt; font-weight: 600;")
         else:
-            self.verdict.setText("PASS")
-            self.verdict.setStyleSheet("color: #7FB2E5; font-size: 11pt; font-weight: 600;")
+            self.verdict.setText("within limit")
+            self.verdict.setStyleSheet("color: #E6E8EC; font-size: 11pt; font-weight: 600;")
         if e.severity is not None:
             self.severity.setText(f"{e.severity:.2f}×  {e.value_pct:.2f}%  over  {e.limit_pct:.2f}%  ({e.over_limit_pct:+.2f}%)")
         else:

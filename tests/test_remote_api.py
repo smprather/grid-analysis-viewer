@@ -273,6 +273,8 @@ def test_get_verdict(api):
     assert verdict["status"] == "FAIL"
     assert verdict["failing_instances"] == 2
     assert verdict["total_instances"] == 3
+    assert verdict["unknown_arcs"] == [2]
+    assert verdict["chip"] == "▲ FAIL 2 · 1 no data"   # the header chip's text
 
 
 def test_get_hotspots(api):

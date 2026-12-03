@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from PyQt6 import QtCore, QtWidgets
 
-from grid_analysis_viewer.core.eval import default_rule_set, design_verdict, evaluate_view
+from grid_analysis_viewer.core.eval import (
+    default_rule_set, evaluate_view, run_verdict, verdict_chip_text,
+)
+
+# Verdict chip colours by state (tokens fail, warn, ok and text_primary of chapter 1).
+VERDICT_COLOURS = {"FAIL": "#FF7070", "INCOMPLETE": "#E0A03A", "PASS": "#7FB2E5",
+                   "NO VERDICT": "#E6E8EC"}
 from grid_analysis_viewer.core.model import Run
 from grid_analysis_viewer.gui.canvas import MapCanvas
 from grid_analysis_viewer.gui.header import Header
@@ -12,7 +18,7 @@ from grid_analysis_viewer.gui.inspector import Inspector
 from grid_analysis_viewer.gui.kpi import KPIStrip
 from grid_analysis_viewer.gui.navigator import Navigator
 from grid_analysis_viewer.gui.scopebar import ScopeBar
-from grid_analysis_viewer.gui.state import AppState
+from grid_analysis_viewer.gui.state import AppState, View
 
 
 class MainWindow(QtWidgets.QMainWindow):
@@ -20,6 +26,7 @@ class MainWindow(QtWidgets.QMainWindow):
         super().__init__()
         self.run = run
         self.state = AppState()
+        self.state.view = View.for_signoff(run)
 
         # Selection: start with all instances in D and F.
         self.state.selection.D = {i.instance_id for i in run.instances}
@@ -98,7 +105,7 @@ class MainWindow(QtWidgets.QMainWindow):
         v = state.view
 
         # Signoff rules (default rule set for now).
-        rules = default_rule_set()
+        rules = default_rule_set(run)
 
         # Candidate arcs: one per instance (its first power arc).
         arc_ids = []
@@ -143,13 +150,11 @@ class MainWindow(QtWidgets.QMainWindow):
         state.worst = worst
         state.worst_severity = worst_sev
 
-        # Verdict for the signoff quantity.
-        verdict = design_verdict(run, v.result_id, v.window, v.metric, list(state.selection.D), evals)
-        status_txt = f"{'▲ FAIL' if verdict.status == 'FAIL' else '✓ PASS'} {verdict.failing_instances}"
-        self.header.verdict.setText(status_txt)
+        # The design verdict covers the run's whole inventory, whatever the view shows (3.8).
+        verdict = run_verdict(run, rules)
+        self.header.verdict.setText(verdict_chip_text(verdict))
         self.header.verdict.setStyleSheet(
-            "color: #FF7070; font-size: 10pt; font-weight: 600;" if verdict.status == "FAIL"
-            else "color: #7FB2E5; font-size: 10pt; font-weight: 600;"
+            f"color: {VERDICT_COLOURS[verdict.status]}; font-size: 10pt; font-weight: 600;"
         )
 
         self.canvas.evals = evals
@@ -162,7 +167,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.canvas._recompute_instance_geometry()
         self.canvas.update()
 
-        msg = (f"Verdict: {verdict.status} · {verdict.failing_instances}/{verdict.total_instances} failing · "
+        msg = (f"Verdict: {verdict_chip_text(verdict)} · {verdict.failing_instances}/{verdict.total_instances} failing · "
                f"worst {worst_sev:.2f}×") if worst_sev is not None else "Verdict: no data"
         self.statusBar().showMessage(msg)
 
