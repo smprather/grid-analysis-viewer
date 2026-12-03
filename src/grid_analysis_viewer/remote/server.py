@@ -9,7 +9,7 @@ Endpoints (all JSON):
 
 Run:
 
-    python -m ir_drop_viewer_gui_review.remote.server --port 8765
+    python -m grid_analysis_viewer.remote.server --port 8765
 
 All handler logic runs on the Qt main thread via RemoteControl's marshaller,
 so worker threads never touch Qt directly.
@@ -22,13 +22,13 @@ import http.server
 import json
 from typing import Any
 
-from ir_drop_viewer_gui_review.remote.api import RemoteControl
+from grid_analysis_viewer.remote.api import RemoteControl
 
 
 class RemoteHandler(http.server.BaseHTTPRequestHandler):
     """Request handler: dispatch JSON-RPC style calls to RemoteControl."""
 
-    server_version = "ir-drop-viewer-remote/0.1"
+    server_version = "grid-analysis-viewer-remote/0.1"
 
     # Methods exposed over HTTP.  Names map 1:1 to RemoteControl methods.
     EXPOSED = (
@@ -152,8 +152,8 @@ def serve(api: RemoteControl, host: str = "127.0.0.1", port: int = 8765) -> Remo
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="ir-drop-viewer-remote",
-        description="Run the IR-drop viewer remote-control HTTP server.",
+        prog="grid-analysis-viewer-remote",
+        description="Run the Grid Analysis Viewer remote-control HTTP server.",
     )
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)

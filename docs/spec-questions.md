@@ -14,8 +14,8 @@ behaviour and data formats, not implementation language. If a Rust core is later
 run-bundle format (spec chapter 10) is the boundary and can be reimplemented without changing the
 GUI contract.
 
-**Status:** Implemented. The package imports as `ir_drop_viewer_gui_review`; entry point
-`ir_drop_viewer_gui_review.cli:main`.
+**Status:** Implemented. The package imports as `grid_analysis_viewer`; entry point
+`grid_analysis_viewer.cli:main`.
 
 ## Q2 · One arc per instance per view — which arc?
 

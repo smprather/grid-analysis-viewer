@@ -1,4 +1,4 @@
-# Remote control API — IR-drop viewer
+# Remote control API — Grid Analysis Viewer
 
 Audience: AI agents.  This document is machine-readable by design: every entry
 gives the exact method name, positional/keyword arguments, return shape, and
@@ -10,8 +10,8 @@ another process or machine.
 
 ### In-process
 ```python
-from ir_drop_viewer_gui_review.gui.app import MainWindow
-from ir_drop_viewer_gui_review.remote.api import RemoteControl
+from grid_analysis_viewer.gui.app import MainWindow
+from grid_analysis_viewer.remote.api import RemoteControl
 
 window = MainWindow(run)        # constructed with a loaded Run
 api = RemoteControl(window)
@@ -22,7 +22,7 @@ All GUI-touching calls are marshalled to the Qt main thread, so it is safe to
 call from any thread.
 
 ### HTTP/JSON
-Launch with ``ir-drop-viewer-gui-review --run <bundle> --remote [--remote-port N]``
+Launch with ``grid-analysis-viewer --run <bundle> --remote [--remote-port N]``
 (default port 8765, host 127.0.0.1).
 
 Endpoints (all JSON):

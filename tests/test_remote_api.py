@@ -19,10 +19,10 @@ import pyarrow.parquet as pq
 import pytest
 from PyQt6 import QtWidgets
 
-from ir_drop_viewer_gui_review.core.model import Run
-from ir_drop_viewer_gui_review.core.reader import load_bundle
-from ir_drop_viewer_gui_review.gui.app import MainWindow
-from ir_drop_viewer_gui_review.remote.api import RemoteControl
+from grid_analysis_viewer.core.model import Run
+from grid_analysis_viewer.core.reader import load_bundle
+from grid_analysis_viewer.gui.app import MainWindow
+from grid_analysis_viewer.remote.api import RemoteControl
 
 
 # --------------------------------------------------------------------------- #
@@ -335,9 +335,9 @@ def test_list_and_clear_grabs(api):
 def test_no_run_queries():
     window = MainWindow.__new__(MainWindow)
     window.run = None
-    from ir_drop_viewer_gui_review.gui.state import AppState
+    from grid_analysis_viewer.gui.state import AppState
     window.state = AppState()
-    from ir_drop_viewer_gui_review.gui.canvas import MapCanvas
+    from grid_analysis_viewer.gui.canvas import MapCanvas
     window.canvas = MapCanvas(window.state, window.run)
     no_run_api = RemoteControl(window)
     with pytest.raises(RuntimeError, match="no run bundle loaded"):

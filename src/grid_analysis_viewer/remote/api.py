@@ -1,9 +1,9 @@
-"""Remote control over the IR-drop viewer reference implementation.
+"""Remote control over the Grid Analysis Viewer reference implementation.
 
 :class:`RemoteControl` exposes every operator-visible aspect of the running
 viewer -- run loading, view, selection, evaluation, verdict, hotspots, canvas
 state, and grabs -- as plain Python methods.  An optional stdlib HTTP server
-(:mod:`ir_drop_viewer_gui_review.remote.server`) exposes the same methods over
+(:mod:`grid_analysis_viewer.remote.server`) exposes the same methods over
 JSON so AI agents can drive the viewer remotely.
 
 All GUI-touching work is marshalled to the Qt main thread
@@ -18,14 +18,14 @@ from typing import Any, Callable
 
 from PyQt6 import QtCore
 
-from ir_drop_viewer_gui_review.core.eval import (
+from grid_analysis_viewer.core.eval import (
     cluster_hotspots,
     default_rule_set,
     design_verdict,
     evaluate_view,
 )
-from ir_drop_viewer_gui_review.remote.grab import GrabDumper, to_jsonable
-from ir_drop_viewer_gui_review.gui.state import AppState, SelectionState, View
+from grid_analysis_viewer.remote.grab import GrabDumper, to_jsonable
+from grid_analysis_viewer.gui.state import AppState, SelectionState, View
 
 
 class _MainThreadMarshal(QtCore.QObject):
@@ -83,7 +83,7 @@ class RemoteControl:
     Parameters
     ----------
     window:
-        A constructed :class:`ir_drop_viewer_gui_review.gui.app.MainWindow`.
+        A constructed :class:`grid_analysis_viewer.gui.app.MainWindow`.
     """
 
     def __init__(self, window) -> None:
@@ -119,8 +119,8 @@ class RemoteControl:
         """Load ``run_dir`` as the active run bundle and re-evaluate."""
 
         def work() -> dict[str, Any]:
-            from ir_drop_viewer_gui_review.core.reader import load_bundle
-            from ir_drop_viewer_gui_review.core.model import Run
+            from grid_analysis_viewer.core.reader import load_bundle
+            from grid_analysis_viewer.core.model import Run
 
             bundle = load_bundle(run_dir)
             run = Run.from_bundle(bundle)

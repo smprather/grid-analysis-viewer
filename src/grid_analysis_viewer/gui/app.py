@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from PyQt6 import QtCore, QtWidgets
 
-from ir_drop_viewer_gui_review.core.eval import default_rule_set, design_verdict, evaluate_view
-from ir_drop_viewer_gui_review.core.model import Run
-from ir_drop_viewer_gui_review.gui.canvas import MapCanvas
-from ir_drop_viewer_gui_review.gui.header import Header
-from ir_drop_viewer_gui_review.gui.inspector import Inspector
-from ir_drop_viewer_gui_review.gui.kpi import KPIStrip
-from ir_drop_viewer_gui_review.gui.navigator import Navigator
-from ir_drop_viewer_gui_review.gui.scopebar import ScopeBar
-from ir_drop_viewer_gui_review.gui.state import AppState
+from grid_analysis_viewer.core.eval import default_rule_set, design_verdict, evaluate_view
+from grid_analysis_viewer.core.model import Run
+from grid_analysis_viewer.gui.canvas import MapCanvas
+from grid_analysis_viewer.gui.header import Header
+from grid_analysis_viewer.gui.inspector import Inspector
+from grid_analysis_viewer.gui.kpi import KPIStrip
+from grid_analysis_viewer.gui.navigator import Navigator
+from grid_analysis_viewer.gui.scopebar import ScopeBar
+from grid_analysis_viewer.gui.state import AppState
 
 
 class MainWindow(QtWidgets.QMainWindow):
@@ -25,7 +25,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.state.selection.D = {i.instance_id for i in run.instances}
         self.state.selection.F = set(self.state.selection.D)
 
-        self.setWindowTitle("IR-Drop Viewer — grid-analysis-viewer")
+        self.setWindowTitle("Grid Analysis Viewer")
         self.resize(1600, 980)
 
         # Central splitter: Navigator | Map | Right column

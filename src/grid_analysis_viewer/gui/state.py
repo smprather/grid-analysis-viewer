@@ -1,4 +1,4 @@
-"""View and selection state for the IR-drop viewer.
+"""View and selection state for the Grid Analysis Viewer.
 
 Implements the set model of chapter 4: D (all instances) ⊇ F (filter) ⊇ Sel
 (select), with the active set A = Sel when select is active else F, minus NA

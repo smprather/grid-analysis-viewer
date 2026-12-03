@@ -1,4 +1,4 @@
-"""Run-bundle reader for the IR-drop viewer.
+"""Run-bundle reader for the Grid Analysis Viewer.
 
 Implements the run-source contract of chapter 10: read ``manifest.json`` and
 the Apache Parquet tables of a run bundle, delivering the logical tables the

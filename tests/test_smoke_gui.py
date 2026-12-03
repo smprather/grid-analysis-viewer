@@ -11,9 +11,9 @@ import pyarrow.parquet as pq
 import pytest
 
 from PyQt6 import QtGui, QtWidgets
-from ir_drop_viewer_gui_review.core.reader import load_bundle
-from ir_drop_viewer_gui_review.core.model import Run
-from ir_drop_viewer_gui_review.gui.app import MainWindow
+from grid_analysis_viewer.core.reader import load_bundle
+from grid_analysis_viewer.core.model import Run
+from grid_analysis_viewer.gui.app import MainWindow
 
 
 def _table(columns: dict[str, list]) -> pa.Table:

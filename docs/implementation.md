@@ -8,7 +8,7 @@ implementation of it. The implementation is **not** the spec: where they disagre
 | Path | Contents |
 |---|---|
 | `spec/` | The GUI design specification (11 chapters). Maintained upstream; do not edit. |
-| `src/ir_drop_viewer_gui_review/` | Exploratory Python implementation (PyQt6 + pyarrow). |
+| `src/grid_analysis_viewer/` | Exploratory Python implementation (PyQt6 + pyarrow). |
 | `tests/` | Unit tests and a headless smoke test. |
 | `pyproject.toml` | Project metadata, script entry point, pytest markers. |
 | `scripts/check_neutral_terms.py` | Enforces tool neutrality; must exit 0 before every commit. |
@@ -46,8 +46,8 @@ The offscreen platform is required because there is no display in CI/headless en
 smoke test (`tests/test_smoke_gui.py`) loads a synthetic run bundle and renders the main window.
 
 The CLI entry point (`pyproject.toml [project.scripts]`) is
-`ir-drop-viewer-gui-review = ir_drop_viewer_gui_review.cli:main`; invoke with
-`ir-drop-viewer-gui-review [--run] <run-bundle-dir>`.
+`grid-analysis-viewer = grid_analysis_viewer.cli:main`; invoke with
+`grid-analysis-viewer [--run] <run-bundle-dir>`.
 
 ## Checks before every commit
 

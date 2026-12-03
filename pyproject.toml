@@ -1,7 +1,7 @@
 [project]
-name = "ir-drop-viewer-gui-review"
+name = "grid-analysis-viewer"
 version = "0.1.0"
-description = "IR-drop signoff viewer: run-bundle reader, evaluation engine and Qt GUI per the design spec"
+description = "Grid Analysis Viewer: run-bundle reader, evaluation engine and Qt GUI, an exploratory implementation of spec/"
 readme = "README.md"
 authors = [
     { name = "Myles Prather", email = "smprather@gmail.com" }]
@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [project.scripts]
-ir-drop-viewer-gui-review = "ir_drop_viewer_gui_review.cli:main"
+grid-analysis-viewer = "grid_analysis_viewer.cli:main"
 
 [tool.pytest.ini_options]
 markers = [

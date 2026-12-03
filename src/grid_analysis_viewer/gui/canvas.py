@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from PyQt6 import QtCore, QtGui, QtWidgets
 
-from ir_drop_viewer_gui_review.core.eval import EPS
+from grid_analysis_viewer.core.eval import EPS
 
 
 # Signoff ramp tokens (chapter 1.1), OKLab-interpolated between stops. Here we

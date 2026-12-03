@@ -1,13 +1,13 @@
-"""Command-line entry point for the IR-drop viewer."""
+"""Command-line entry point for the Grid Analysis Viewer."""
 
 from __future__ import annotations
 
 import sys
 import threading
 
-from ir_drop_viewer_gui_review.core.reader import load_bundle, RunBundleError
-from ir_drop_viewer_gui_review.core.model import Run
-from ir_drop_viewer_gui_review.gui.app import MainWindow
+from grid_analysis_viewer.core.reader import load_bundle, RunBundleError
+from grid_analysis_viewer.core.model import Run
+from grid_analysis_viewer.gui.app import MainWindow
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -44,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if run_dir is None:
-        print("usage: ir-drop-viewer-gui-review [--run] <run-bundle-dir> [--remote [--remote-port N]]",
+        print("usage: grid-analysis-viewer [--run] <run-bundle-dir> [--remote [--remote-port N]]",
               file=sys.stderr)
         return 2
 
@@ -59,8 +59,8 @@ def main(argv: list[str] | None = None) -> int:
     window.show()
 
     if remote:
-        from ir_drop_viewer_gui_review.remote.server import serve
-        from ir_drop_viewer_gui_review.remote.api import RemoteControl
+        from grid_analysis_viewer.remote.server import serve
+        from grid_analysis_viewer.remote.api import RemoteControl
 
         api = RemoteControl(window)
         thread = threading.Thread(

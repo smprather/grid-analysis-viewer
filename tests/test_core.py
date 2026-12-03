@@ -14,9 +14,9 @@ import pytest
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from ir_drop_viewer_gui_review.core.reader import load_bundle
-from ir_drop_viewer_gui_review.core.model import Run
-from ir_drop_viewer_gui_review.core.eval import (
+from grid_analysis_viewer.core.reader import load_bundle
+from grid_analysis_viewer.core.model import Run
+from grid_analysis_viewer.core.eval import (
     Rule,
     RuleSet,
     default_rule_set,
