@@ -37,7 +37,8 @@ design formats. It never names a real IR-drop or EM analysis tool, an EDA vendor
 tool-specific term.
 
 `scripts/check_neutral_terms.py` enforces this. It keeps the forbidden terms only as salted
-hashes, so the check itself names nothing. It runs with the other checks before every commit
+hashes, so the check itself names nothing; the plain term list lives outside the repository, and
+`--refresh LIST` rewrites the hashes from it. The check runs with the others before every commit
 ([docs/implementation.md](docs/implementation.md#checks-before-every-commit)).
 
 ## License

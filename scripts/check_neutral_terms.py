@@ -14,6 +14,12 @@ Usage
     python3 scripts/check_neutral_terms.py PATH ...    scan the given files or directories
     python3 scripts/check_neutral_terms.py --hash TERM ...
                                                        print the hash of a term (maintainers)
+    python3 scripts/check_neutral_terms.py --refresh LIST
+                                                       rewrite the hash list below from LIST, a
+                                                       plain-text term list (maintainers)
+
+LIST holds one- or two-word terms, one per line; `#` starts a comment. It names the terms, so it
+must live outside this repository, and --refresh refuses a path inside it.
 
 Exit status: 0 when clean, 1 when a forbidden term is found.
 
@@ -31,7 +37,7 @@ TOKEN = re.compile(r"[a-z0-9_]+")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", "target", "build", "dist", ".venv", "venv"}
 MAX_BYTES = 5_000_000
 
-# BEGIN HASHES (generated with --hash from a list kept outside the repository; do not edit by hand)
+# BEGIN HASHES (written by --refresh from a term list kept outside the repository; do not edit by hand)
 HASHES = {
     "4e08fe558d51c450dd57",
     "854286818f8f2de330e2",
@@ -132,11 +138,53 @@ def scan(paths):
     return found
 
 
+def load_terms(path):
+    """The normalized terms of a term list: one- or two-word terms, `#` starts a comment."""
+    terms = set()
+    with open(path, encoding="utf-8") as fh:
+        for lineno, raw in enumerate(fh, 1):
+            line = raw.split("#", 1)[0].strip()
+            if not line:
+                continue
+            norm = normalize(line)
+            if len(norm.split()) not in (1, 2):
+                # Don't echo the line: it may name a real product.
+                raise SystemExit(f"{path}:{lineno}: only one- or two-word terms are supported")
+            terms.add(norm)
+    return sorted(terms)
+
+
+def refresh(list_path):
+    """Rewrite HASHES in this file from a term list that lives outside the repository."""
+    here = os.path.abspath(__file__)
+    repo = os.path.realpath(os.path.dirname(os.path.dirname(here)))
+    target = os.path.realpath(list_path)
+    if target == repo or target.startswith(repo + os.sep):
+        print("check_neutral_terms: the term list must live outside the repository; nothing changed.")
+        return 2
+    terms = load_terms(list_path)
+    body = "HASHES = {\n" + "".join(f'    "{term_hash(t)}",\n' for t in terms) + "}\n"
+    with open(here, encoding="utf-8") as fh:
+        text = fh.read()
+    text = re.sub(r"(# BEGIN HASHES[^\n]*\n).*?(# END HASHES)",
+                  lambda m: m.group(1) + body + m.group(2), text, flags=re.S)
+    with open(here, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    print(f"{os.path.relpath(here, repo)}: hash list refreshed from {len(terms)} "
+          f"term{'' if len(terms) == 1 else 's'}")
+    return 0
+
+
 def main(argv):
     if argv[:1] == ["--hash"]:
         for term in argv[1:]:
             print(term_hash(term), normalize(term))
         return 0
+    if argv[:1] == ["--refresh"]:
+        if len(argv) != 2:
+            print("usage: check_neutral_terms.py --refresh LIST")
+            return 2
+        return refresh(argv[1])
     if not HASHES:
         print("check_neutral_terms: the hash list is empty; nothing to check against.")
         return 1

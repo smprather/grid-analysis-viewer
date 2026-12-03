@@ -91,6 +91,31 @@ gets `INCOMPLETE`, never a false `PASS`.
 
 **Status:** Implemented and tested.
 
+## Calls made in spec v2.1, not yet confirmed
+
+Spec v2.1 was written with these judgment calls, recorded for the user to confirm. Each is in the
+spec as written; change the spec if one is wrong.
+
+| Call | Where |
+|---|---|
+| One signoff IR result (marked in the run, else the first dynamic, else the first static); every other result is display-only, with no Signoff mode | [3.1.1](../spec/03-data-model-and-signoff-rules.md#results) |
+| Result kinds `ir_dynamic`, `ir_static`, `reff`, `lrp`, `power`, `current`, `power_density`, `custom`; carriers arc, instance and tile | [3.1.1](../spec/03-data-model-and-signoff-rules.md#results), [10.3](../spec/10-run-bundle-and-file-formats.md#tables) |
+| Reff and LRP get `PWR` and `GND` per pin and `EFF` as the loop through both, so the E/P/G keys work on them too | [3.1.1](../spec/03-data-model-and-signoff-rules.md#results) |
+| Tile results ignore FILTER and SELECT for drawing and statistics; instances take their tile's value inside filters | [3.1.1](../spec/03-data-model-and-signoff-rules.md#results), [4.1](../spec/04-filtering-selection-and-kpis.md) |
+| `EFF = PWR + GND` exactly for static results; `EFF ≤ PWR + GND` for dynamic ones, since peaks needn't coincide, so the run must supply dynamic `EFF` | [3.3](../spec/03-data-model-and-signoff-rules.md#units) |
+| The fail predicate is float-safe: `value > limit + 1e-6 %` | [3.5](../spec/03-data-model-and-signoff-rules.md) |
+| Percentiles by nearest rank; percentile ranks by mid-rank, shown `P0` … `P99` or `MAX` | [3.7](../spec/03-data-model-and-signoff-rules.md) |
+| Hotspots: single linkage at 20 µm per net, at least 1 member, classes by count (≤ 3 isolated) and box diagonal (≥ 100 µm regional), and a separate likely cause | [7.2](../spec/07-navigator-inspector-and-tables.md) |
+| Switch rules limit Vds in % only and count as their own verdict row; switch currents are shown, not limited | [3.4](../spec/03-data-model-and-signoff-rules.md), [7.5](../spec/07-navigator-inspector-and-tables.md) |
+| The trace overlay reuses `accent` (no candidate hue passed the 10 ΔE rule against the other tokens); elements on hidden layers are dashed at 40% | [5.11](../spec/05-map-power-grid-and-layers.md) |
+| Keys: `Q` result selector, `Shift+Q` previous result, `R` trace overlay, `Shift+R` zoom to trace | [8.1](../spec/08-interaction-and-state.md#keyboard) |
+| Cell classes and pin roles come with the run's masters table, so there are no separate cell-library, timing-window or auxiliary-data inputs; timing data went to the roadmap | [3.1](../spec/03-data-model-and-signoff-rules.md#session), [10.3](../spec/10-run-bundle-and-file-formats.md#tables) |
+| The run bundle is a JSON manifest plus Apache Parquet tables, with values in SI units (volts, not %) | [10](../spec/10-run-bundle-and-file-formats.md) |
+| A JSON rules file, and a built-in fallback rule set (one `default` rule at 10% on `EFF`) | [10.6](../spec/10-run-bundle-and-file-formats.md#rules-file), [3.4](../spec/03-data-model-and-signoff-rules.md) |
+| Fixed number precision per unit, with no engineering notation by default; trace tables use 3 decimals | [1.2](../spec/01-visual-system-and-tokens.md#type) |
+| The golden dataset is procedural, so every anchor is exact; real designs feed the layout-based mode | [11](../spec/11-synthetic-data.md) |
+| The anchors table (A1–A26) is the test contract; other mockup figures are illustrative | [11.5](../spec/11-synthetic-data.md#anchors), [README](../spec/README.md) |
+
 ## Settled in the spec
 
 The decisions from issue #1 are now in the spec itself:

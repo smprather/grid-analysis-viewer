@@ -12,6 +12,8 @@ test fixture and file name in this repository.
 - Standard formats (DEF, LEF, JSON, Apache Parquet) may be named; the spec uses them.
 - Run `python3 scripts/check_neutral_terms.py` before every commit. It must exit 0. If it flags a
   word, rephrase generically; never substitute another product name.
+- The plain list of forbidden terms never enters the repository, not even ignored. Maintainers keep
+  it outside and rewrite the script's hashes from it with `--refresh LIST`.
 
 ## 2. The specification is the source of truth
 
@@ -59,6 +61,8 @@ test fixture and file name in this repository.
   ([5.9](spec/05-map-power-grid-and-layers.md#hover)).
 - **Colours come from the tokens** of [chapter 1](spec/01-visual-system-and-tokens.md);
   `python3 spec/tools/check_tokens.py` must pass.
+- **No decoupling-capacitance features**, and never suggest decaps as a dynamic-IR fix
+  ([9.1](spec/09-roadmap-and-future.md#horizons)).
 
 ## 5. Style
 

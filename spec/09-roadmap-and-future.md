@@ -13,6 +13,10 @@ with users.
   priorities, followed by tiled power density and the two-run delta mode.
 - **Horizon 2:** signoff workflow and data breadth, including grid electromigration (EM).
 - **Horizon 3:** polish and platform.
+- **Not planned: decoupling-capacitance features**: no decap maps, decap-insertion guidance or
+  decap-starved hotspot causes. At current nodes a decap's series resistance is too high for the
+  frequency content of ~10 ps edges, so decaps don't reduce dynamic IR drop. Fix guidance
+  ([9.16](#other-future)) suggests grid, via and switch changes and spreading cells instead.
 
 Items within a horizon are in priority order. Each lists what is **already in place**, so the
 architecture keeps room for it now.
