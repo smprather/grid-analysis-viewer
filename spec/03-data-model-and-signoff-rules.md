@@ -42,7 +42,7 @@ A run provides:
 | Run identity | design name, run name, creation time, producer |
 | Supplies | every supply net with its kind, nominal voltage (and where it came from), switched parent, power state and domain region ([3.2](#supplies)) |
 | Instances and masters | instance names and masters; per master, cell classes, attributes and the role of each power pin |
-| Arcs | every (instance, power pin) pair with its power net and ground pin ([3.3](#arcs)) |
+| Arcs | every (instance, power pin) pair with its power net and ground pin ([3.3](#arcs)): the run's **inventory**, which the verdict must cover ([3.8](#verdict)) |
 | Result catalog | the results and their values ([3.1.1](#results)) |
 | Pads | location, net, layer and current of each voltage source |
 | Switches, when present | per power switch: nets, state, voltage across it, drop at its input, current; and which switches feed which arcs |
@@ -54,14 +54,17 @@ A run provides:
 
 | Input | Provides |
 |---|---|
-| DEF | instances and their placement, die area, and the power-grid (PG-net) shapes and vias. Instances and PG shapes are **always read together, in parallel**; there is no separate "load power grid" step. |
-| LEF and tech LEF | layer stack and order, routing directions, sheet and via resistances, via geometry, cell sizes and pin shapes |
+| DEF | instances and their placement, die area, and the power-grid (PG-net) shapes and vias. Instances and PG shapes are **always loaded together, in one atomic load**; there is no separate "load power grid" step. |
+| LEF and tech LEF | layer stack and order (the browsable stack is defined in [5.7](05-map-power-grid-and-layers.md#layers)), routing directions, sheet and via resistances, via geometry, cell sizes and pin shapes |
 
 The run, the DEF and the LEFs are always present, and they load together when a session starts.
 The run names the DEF and LEF files it was analyzed with, so their paths are pre-filled; a file that
 changed after the run was created is flagged. A loaded file can't be replaced during a session
 ([2.6](02-workspace-layout-and-top-chrome.md#input-files)). The subset of DEF and LEF that the viewer
 reads is in [10.5](10-run-bundle-and-file-formats.md#def-lef).
+
+A run source that can't deliver the run's identity, supplies, instances, masters and arcs can't
+open a session: there are no report-only sessions, because a verdict needs the inventory.
 
 <a id="results"></a>
 ### 3.1.1 The result catalog
@@ -109,6 +112,12 @@ the header says `NO VERDICT · display only` ([3.8](#verdict)).
 Validation runs whenever the run or a design file loads. Results appear in the Input Files
 dialog and the message log, and are recorded in the session.
 
+- **Stop** and **Refuse** end the load (a refusal can be overridden in the Input Files dialog).
+  A load that ends changes nothing: the current session stays as it was (atomic publication,
+  [2.6](02-workspace-layout-and-top-chrome.md#input-files)).
+- **Error**, **Warning** and **Info** are reported, and the load continues. Errors that leave the
+  evidence short make the verdict `INCOMPLETE` ([3.8](#verdict)).
+
 | Check | Catches | Severity |
 |---|---|---|
 | The run is readable and of a supported format version | wrong directory, newer producer | **Stop** |
@@ -117,12 +126,15 @@ dialog and the message log, and are recorded in the session.
 | Every switched net has an always-on parent, and the tree has no cycles | malformed topology | Error |
 | At most one result is marked signoff, and it is an IR result | malformed catalog | Error; the first rule of [3.1.1](#results) applies |
 | Every result's values reference existing arcs, instances or tiles; tiles lie inside the die | truncated or mismatched tables | Error |
+| No arc appears twice in the arcs table, and no item twice in one result | overlapping or merged data | **Stop**, naming the file and the first repeated item ([10.4](10-run-bundle-and-file-formats.md#bundle-validation)) |
 | Instance names: run ↔ DEF `COMPONENTS` match rate | different netlist or ECO iteration | Error below 99%; refuse below 90% unless overridden |
-| Design name: DEF `DESIGN` vs the run | wrong block | Error |
+| Inventory: every DEF component whose LEF macro has a power pin is in the run, unless the macro's LEF class is physical-only (`CORE SPACER`, `CORE WELLTAP`, `ENDCAP`) | instances the analysis skipped | Error with the count; the verdict is `INCOMPLETE` and lists them |
+| Design name: DEF `DESIGN` vs the run | wrong block | **Refuse** unless overridden |
 | Placement, when the run carries instance centres: run vs DEF (sampled) | re-placed design | Warning with the % moved |
 | Die area vs instance envelope | wrong floorplan or units | Error |
 | Masters: every master in the run has a LEF macro, and every arc's pins are power or ground pins of it | wrong LEF | Error, with the % affected |
-| PG nets: DEF `SPECIALNETS` vs the run's supply nets | wrong power intent | Warning |
+| Supply identity: every supply net of the run is a DEF `SPECIALNETS` net with the matching `+ USE` (`POWER` or `GROUND`), and its `+ VOLTAGE`, when the DEF gives one, is within 1 mV of the run's nominal | wrong power intent or nominal | Error; the net is *unverified* and the verdict is `INCOMPLETE` |
+| DEF power or ground special nets that aren't supplies of the run | nets the run didn't analyze | Warning |
 | Layers and units: DEF vs LEF; every trace layer exists in the tech LEF | wrong tech LEF | Error |
 | Pads lie inside the die, on a layer of the stack | wrong units or design | Error |
 | LRP traces: the source exists, element nets match the pin's net (or its parent after a switch), cumulative sums agree with the elements, the total resistance matches the `lrp` result, and the total drop matches the trace's basis result ([3.10](#traces)) | inconsistent trace data | Warning per check, with the number of traces affected |
@@ -139,7 +151,10 @@ dialog and the message log, and are recorded in the session.
   example `run.log:1842`). If the analysis set a net more than once, the run carries the effective
   (last) value.
 - The run also holds the **supply topology**: always-on parents and the switched nets they feed
-  through power switches. **A switched net inherits its parent's nominal.**
+  through power switches. **A switched net inherits its parent's nominal.** Topology comes only
+  from the run: a switched net is one the run gives a parent, never one whose name suggests it.
+- Each supply net's identity is checked against the DEF, and its nominal against the DEF's
+  `+ VOLTAGE` where there is one ([load checks](#session)). A net that fails is *unverified*.
 - A power net with neither a nominal nor a parent is an error. Its arcs show `%` as NA with the
   reason `no nominal`. The viewer never falls back to a single design-wide VDD.
 - A switched net may carry its **domain region**: one or more rectangles, used for the domain
@@ -264,16 +279,22 @@ The golden worst instance reads `WIN·EFF 9.12 % (68.4 mV)`, `WIN·PWR 5.84 % (4
 
 | Reason | Counts as |
 |---|---|
-| `off` | excluded by power state; not unknown |
-| `unconnected` | **an error**: counted against the verdict and listed (`DISCONNECTED n`) |
+| `off` | excluded by the supply's power state; not unknown |
+| `unconnected` | **an error**: the verdict fails, and the arcs are listed (`DISCONNECTED n`) |
 | `no nominal` | unknown, with an error naming the net |
 | `no activity` | unknown (dynamic results: the instance never switched) |
-| `no data` | unknown: the result has no value for this item |
+| `no data` | unknown: the result has no value for this item (no row, or a null without a reason) |
 
-Unknown is never a pass. The verdict reports unknowns (`PASS · 12 unknown`), and a rule-set
-property decides whether they count as unknown (default) or fail. Negative values (overshoot) are
-kept and binned. Instances in the run but not placed in the DEF are counted in the verdict and
-listed, with a note on the map.
+Unknown is never a pass. Under the rule set's default unknown policy, unknown arcs turn a verdict
+that would pass into `INCOMPLETE`; under policy `fail` they count as failing ([3.8](#verdict)).
+Negative values (overshoot) are kept and binned. Instances in the run but not placed in the DEF
+are counted in the verdict and listed, with a note on the map.
+
+**Reasons come from the run, never from inference.** `off` comes from the supply's power state,
+`unconnected` and `no activity` from the reason the run gives for a missing value. A missing value
+without a reason is `no data`: the viewer never turns it into a zero, an `off` or a disconnection.
+Values from different results are never combined into one quantity; the static `EFF` a run may
+omit is the `PWR + GND` of the same result row.
 
 ---
 
@@ -434,17 +455,29 @@ as not a signoff rule.
 <a id="verdict"></a>
 ## 3.8 The verdict
 
-- The **design verdict** covers every arc of the run, every quantity of the signoff result that a
-  rule applies to, every switch rule, and the current rules. FILTER, SELECT, the net selection, the
-  result on the map, colour mode and layer visibility never change it. The header's verdict chip
-  always shows it.
-- It names what it didn't evaluate and what's unknown, for example `▲ FAIL 655 · 37 disconnected`
-  or `✓ PASS · VDD_MATH_SW off · 12 unknown`.
+- The **design verdict** covers every arc of the run's inventory, every quantity of the signoff
+  result that a rule applies to, every switch rule, and the current rules. FILTER, SELECT, the net
+  selection, the result on the map, colour mode and layer visibility never change it. The header's
+  verdict chip always shows it, in one of four states:
+
+| State | When | Chip |
+|---|---|---|
+| `FAIL` | an arc or a switch fails, an arc is `unconnected`, or an unknown counts as failing under policy `fail` | `▲ FAIL 655`: Fail icon, `fail` colour. The figure counts failing instances and is left out when only disconnections fail the run. |
+| `INCOMPLETE` | nothing fails, but the evidence doesn't cover the run (below) | `⚠ INCOMPLETE · 12 no data`: Warn icon, `warn` colour, never PASS styling |
+| `PASS` | nothing fails, and the evidence covers the run | `✓ PASS`: Check icon, `ok` colour |
+| `NO VERDICT` | the run has no IR result | `NO VERDICT · display only`, neutral; the rules controls are disabled with that reason |
+
+- **The evidence covers the run** when every arc of the inventory that isn't excluded by an `off`
+  state has a value in every quantity a rule applies to, every DEF component with a power pin is in
+  the run (physical-only cells aside), and every supply net is verified ([3.1](#session)). Unknown
+  arcs, components missing from the run and unverified nets each keep the verdict from passing.
+- The chip names what wasn't evaluated, what's unknown and what's missing, for example
+  `▲ FAIL 655 · 37 disconnected · 12 no data`, `⚠ INCOMPLETE · 3 instances not in the run` or
+  `✓ PASS · VDD_MATH_SW off (1,519,236 pins not evaluated)`. Its popover lists each group with a
+  `[Select]`.
 - **PASS styling** (check icon, OK colour) belongs to the design verdict alone. A subset with zero
   failures is shown neutral, never as a pass.
 - In WHAT-IF the verdict is computed normally and labelled `WHAT-IF`.
-- A run without an IR result has no verdict: the chip reads `NO VERDICT · display only` in neutral
-  styling, and the rules controls are disabled with that reason.
 - The **verdict matrix** breaks the verdict down. Clicking a cell switches the view to it:
 
 ```
@@ -496,6 +529,10 @@ power density on 50 µm tiles.
 **Run `idle`** of the same block: `VDD_MATH_SW` is off. Its 1,519,236 primary pins are excluded, and
 the 18,204 retention backup pins on `VDD_CORE` are evaluated. Verdict:
 `✓ PASS · VDD_MATH_SW off (1,519,236 pins not evaluated)`.
+
+**Conformance fixtures**, small variants of `idle` ([11.4.1](11-synthetic-data.md#fixtures)), cover
+the evidence rules row by row: values missing for some arcs, a component missing from the run,
+disconnected arcs, and a result that lists one arc twice.
 
 ---
 

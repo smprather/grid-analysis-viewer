@@ -29,14 +29,14 @@ assertions of [1.6](#assertions).
 | `die_boundary` | `#5A6170` | the die rectangle (3.02:1 against the canvas) |
 | `map_context` | `#343A45` | instances outside F (1.64:1 against the canvas) |
 | `off_fill` | `#2A2F38` | domains that are off in this run, with an `OFF` label and the domain outline |
-| `legend_bg` | `rgba(5, 8, 12, 204)` | translucent plate under canvas overlays (legend, minimap, layer strip) |
+| `legend_bg` | `rgba(5, 8, 12, 204)` | translucent plate under canvas overlays (legend and minimap) |
 
 ### Text
 
 | Token | Value | Contrast on `bg_panel` | Use |
 |---|---|---:|---|
 | `text_primary` | `#E6E8EC` | 13.61:1 | values, names, labels |
-| `text_secondary` | `#A3A9B5` | 7.08:1 | section headers, form keys, units, headroom values, dimmed rows, hidden-layer rows (with an eye-off icon) |
+| `text_secondary` | `#A3A9B5` | 7.08:1 | section headers, form keys, units, headroom values, dimmed rows, the names of hidden layers and nets (beside an empty checkbox) |
 | `text_disabled` | `#666D7A` | 3.21:1 | disabled controls only |
 
 ### Status and semantics
@@ -51,7 +51,7 @@ an icon and a word.
 | `fail_bg` | `#3A1B1E` | behind the FAIL chip |
 | `ok` | `#7FB2E5` | PASS and OK states, Check icon (7.48:1 on `bg_panel`) |
 | `pass` | `#6F93B8` | passing histogram bars |
-| `warn` | `#E0A03A` | warnings, always with the Warn icon and text, never colour alone. It is only 9.1 ΔE from `fail` under some simulations, so the icon shape carries the difference. |
+| `warn` | `#E0A03A` | warnings and the `INCOMPLETE` verdict, always with the Warn icon and text, never colour alone. It is only 9.1 ΔE from `fail` under some simulations, so the icon shape carries the difference. |
 | `na` | `#9AA1AE` | missing values, NA badges and the NA map hatch (6.43:1 on `bg_panel`, 4.76:1 on a selected row) |
 | `limit_mark` | `#E6E8EC`, dashed | limit lines and ticks. Neutral: at least 22 ΔE from every warm token under every vision type |
 | `accent` | `#4CC2FF` | selection, the pinned object (its crosshair and its LRP trace), active cells and rows. A UI-state colour, kept apart from `ok` by use rather than by colour (4.1 ΔE under some simulations). |
@@ -156,7 +156,7 @@ Everything snaps to a **4 px** unit. Splitter handles are 1 px in `border`.
 | Tables tab strip | 30 px |
 | Status bar | 24 px |
 | Collapsed side column | 40 px wide |
-| Layer strip | about 44 px wide, drawn over the canvas |
+| Layers sidebar | 148 px wide when open, docked beside the map and never over it; nothing when closed |
 
 Control hit areas are at least 20 × 20 px.
 
@@ -177,10 +177,12 @@ a minimal X11 host.
 | `Close` | close or remove. Always painted, never the text `×`, which means "times" in severities. |
 | `Chevron` | dropdowns and the filter funnel |
 | `Copy`, `Help`, `Maximize` / `Restore`, `Collapse` | as named |
-| `EyeOff` | a hidden layer or net |
 | `Pin` | the pinned object |
 | `Switch` | a power switch on the map and in lists |
 | `Warn` (circle with `!`) | warnings and messages. Its shape differs from Fail because the two colours are close for some viewers. |
+
+Visibility (of a layer, a net or an overlay) is always a checkbox, empty when hidden; there is no
+eye icon.
 
 ---
 

@@ -122,7 +122,7 @@ dynamic_vec/
 | Key | Rules |
 |---|---|
 | `format` | `gav-run/1`. A later minor change adds keys only. |
-| `run.name`, `run.design` | required. `design` must equal the DEF's `DESIGN`. |
+| `run.name`, `run.design` | required. `design` must equal the DEF's `DESIGN`; otherwise the load is refused unless overridden ([3.1](03-data-model-and-signoff-rules.md#session)). |
 | `run.created` | ISO 8601 UTC; compared with design-file timestamps ([3.1](03-data-model-and-signoff-rules.md#session)) |
 | `run.producer` | free text naming whatever wrote the bundle; shown in provenance |
 | `design_files` | the DEF (`.def` or `.def.gz`), the cell LEFs and the tech LEF the run was analyzed with |
@@ -164,7 +164,9 @@ dynamic_vec/
 | `power_net` | string | a supply net of the manifest |
 | `ground_pin` | string | |
 
-The ground net is the session's single ground net.
+The ground net is the session's single ground net. The arcs table is the run's **inventory**: the
+design verdict covers every row ([3.8](03-data-model-and-signoff-rules.md#verdict)). No (instance,
+power pin) pair appears twice.
 
 ### Result tables
 
@@ -176,8 +178,10 @@ Each result file has a key column for its carrier, then its value columns.
 | `instance` | `instance_id` (uint32) |
 | `tile` | `ix`, `iy` (uint32): the tile's column and row, from the origin at the lower left |
 
-Rows may be missing for items without data; that is `no data`. Every result table may add
-`na_reason` (string: `unconnected`, `no_activity` or `no_data`) to explain a null.
+Rows may be missing for items without data; that is `no data`, an unknown that keeps a signoff
+verdict from passing ([3.8](03-data-model-and-signoff-rules.md#verdict)). Every result table may add
+`na_reason` (string: `unconnected`, `no_activity` or `no_data`) to explain a null; `off` is never a
+row's reason, because it comes from the supply's `state`. An item appears at most once in a result.
 
 | Kind | Value columns |
 |---|---|
@@ -255,17 +259,22 @@ time.
 <a id="bundle-validation"></a>
 ## 10.4 Reading a bundle
 
-- **Order of work:** manifest → masters, instances, arcs → design files (DEF instances and PG shapes
-  in parallel, LEFs) → results in catalog order → supporting tables. Each is a named progress stage
-  ([8.4](08-interaction-and-state.md#progress)).
+- **Order of work:** manifest → masters, instances, arcs → design files (the DEF's instances and PG
+  shapes as one stage, LEFs) → results in catalog order → supporting tables. Each is a named
+  progress stage ([8.4](08-interaction-and-state.md#progress)). Reading the DEF in one pass or in two
+  concurrent reads is the implementation's choice; measure load time and peak memory, cold and warm,
+  to choose.
+- **Atomic publication.** Nothing reaches the session until every stop and refuse check has passed
+  ([2.6](02-workspace-layout-and-top-chrome.md#input-files)).
 - **Signoff result first.** The verdict and the first frame need only the signoff result. The other
   results may finish loading afterwards; until then they are listed as `loading` in the result
   selector.
 - **Memory.** The reader may convert values to 32-bit floats after converting volts to % at load;
   the fail predicate's 10⁻⁶ % tolerance ([3.5](03-data-model-and-signoff-rules.md#evaluation))
   covers the rounding.
-- Structural errors (a missing required column, an id out of range, a duplicate result id) stop the
-  load with a message naming the file, column and first offending row.
+- Structural errors (a missing required column, an id out of range, a duplicate result id, an arc
+  listed twice in `arcs.parquet`, an item listed twice in one result) stop the load with a message
+  naming the file, column and first offending row.
 
 ---
 
@@ -283,14 +292,16 @@ with the file's `UNITS`.
 | `UNITS DATABASE MICRONS` | units |
 | `LAYER … TYPE ROUTING` with `DIRECTION`, `WIDTH`, `RESISTANCE RPERSQ` | routing layers. **The order of `LAYER` statements is the stack order**, bottom to top, so a stack with backside layers below the devices is expressed simply by order. |
 | `LAYER … TYPE CUT` with `RESISTANCE` (per cut) | cut layers, interleaved with routing layers in stack order |
-| `LAYER` of other types (`MASTERSLICE`, `OVERLAP`, …) | ignored |
+| `PROPERTY LEF58_TYPE` on a cut layer (declared in `PROPERTYDEFINITIONS`) | `"TYPE PASSIVATION ;"` marks a passivation cut, which is left out of the browsable stack ([5.7](05-map-power-grid-and-layers.md#layers)) |
+| `LAYER` of other types (`MASTERSLICE`, `OVERLAP`, …), and cut layers before the first routing layer | ignored: not in the browsable stack |
 | `VIA … ` (fixed vias: `LAYER` + `RECT` per layer) | via geometry referenced from DEF |
 | `VIARULE … GENERATE` | geometry of DEF vias that name a via rule |
 | `SITE` | ignored |
 
 ### Cell LEFs
 
-`MACRO` with `CLASS`, `SIZE`, `ORIGIN`, and `PIN` blocks (`DIRECTION`, `USE`, and `PORT` with
+`MACRO` with `CLASS` (which also marks the physical-only cells of the inventory check,
+[3.1](03-data-model-and-signoff-rules.md#session)), `SIZE`, `ORIGIN`, and `PIN` blocks (`DIRECTION`, `USE`, and `PORT` with
 `LAYER` and `RECT` or `POLYGON`). Only `USE POWER` and `USE GROUND` pin shapes are kept; signal pins
 are skipped. `OBS` is skipped.
 
@@ -304,7 +315,7 @@ are skipped. `OBS` is skipped.
 | `VIAS` (fixed and via-rule vias) | via geometry |
 | `COMPONENTS`: name, master, `PLACED` / `FIXED` / `COVER` / `UNPLACED`, location, orientation (`N S E W FN FS FE FW`) | instances and their outlines |
 | `PINS` with `+ SPECIAL` or `+ USE POWER/GROUND` | PG pins (drawn as grid shapes) |
-| `SPECIALNETS`: per net, `+ USE`, and wiring (`+ ROUTED`, `+ FIXED`, `+ COVER`, `+ SHIELD`, `NEW`) with layer, width, `+ SHAPE`, points (with `*` repeats), via references, `+ RECT`, `+ POLYGON` | power-grid shapes, their shape class (`STRIPE`, `FOLLOWPIN`, `RING`, `BLOCKRING`, `COREWIRE`, `IOWIRE`, `PADRING`, `DRCFILL` …) and vias. Connection lists (`( * VDD )`) are ignored: arcs come from the run. |
+| `SPECIALNETS`: per net, `+ USE` and `+ VOLTAGE` (checked against the run's supplies, [3.1](03-data-model-and-signoff-rules.md#session)), and wiring (`+ ROUTED`, `+ FIXED`, `+ COVER`, `+ SHIELD`, `NEW`) with layer, width, `+ SHAPE`, points (with `*` repeats), via references, `+ RECT`, `+ POLYGON` | power-grid shapes, their shape class (`STRIPE`, `FOLLOWPIN`, `RING`, `BLOCKRING`, `COREWIRE`, `IOWIRE`, `PADRING`, `DRCFILL` …) and vias. Connection lists (`( * VDD )`) are ignored: arcs come from the run. Shapes and vias on layers outside the browsable stack are skipped and counted. |
 | `NETS` | only nets whose names are supply nets of the run (secondary power routes); their wiring is read as for `SPECIALNETS` |
 | `REGIONS`, `GROUPS` | skipped; domain regions come from the run |
 

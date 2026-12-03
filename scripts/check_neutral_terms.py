@@ -31,7 +31,7 @@ TOKEN = re.compile(r"[a-z0-9_]+")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", "target", "build", "dist", ".venv", "venv"}
 MAX_BYTES = 5_000_000
 
-# BEGIN HASHES (maintained upstream; do not edit by hand)
+# BEGIN HASHES (generated with --hash from a list kept outside the repository; do not edit by hand)
 HASHES = {
     "4e08fe558d51c450dd57",
     "854286818f8f2de330e2",

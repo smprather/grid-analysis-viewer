@@ -41,13 +41,14 @@ a text field.
 | `]` · `[` | outside text | Next / previous hotspot |
 | `N` · `Shift+N` | outside text | Next / previous worst instance (within the current hotspot) |
 | `F`, `Home` | outside text | Fit |
+| `C` | map | Centre the view on the point under the pointer |
 | `Z` · `Shift+Z` | outside text | Zoom to pinned · Zoom to selection |
 | `W` · `H` | outside text | Worst markers · Hotspots overlay |
 | `R` · `Shift+R` | outside text | LRP trace overlay · Zoom to trace |
 | `M` | outside text | Measure |
-| `L` | outside text | Layer strip |
+| `L` | outside text | Layers sidebar: open / close |
 | hold `A` · `Shift+A` | outside text | Peek (hide the heatmap while held) · latch |
-| `PgUp` · `PgDn` | map or layer strip | Move the layer bracket up / down one metal |
+| `PgUp` · `PgDn` | map or Layers sidebar | Move the layer bracket up / down one metal, with the sidebar open or closed |
 | arrows · `+` `=` / `-` | map | Pan by 10% of the view · Zoom about the view centre |
 | `Delete` | map | Delete the active SELECT box |
 | `Esc` | everywhere | the cascade below |
@@ -68,6 +69,16 @@ modifiers.
 No mouse gesture anywhere uses `Alt`: many Linux window managers take Alt+drag to move windows.
 Drags start after the platform drag distance (10 logical px by default).
 
+**These tables are the design, not defaults.** An implementation may add supplementary bindings
+only where they take nothing from the tables, and lists them in the Help reference and the
+shortcut editor. On the map that rules out three tempting variants:
+
+- **Right-drag box zoom.** The right button opens the context menu on press, so right-drag is not
+  a map gesture. Box zoom is `Ctrl`+drag.
+- **`Ctrl`+drag to subtract a box.** `Ctrl`+drag is box zoom; subtracting is `Ctrl+Shift`+drag.
+- **`Shift`+wheel to pan.** `Shift`+wheel zooms 2× per notch. Wheel panning, where wanted, uses
+  the modifiers the table leaves free (below).
+
 ### Map
 
 | Gesture | Action |
@@ -80,6 +91,7 @@ Drags start after the platform drag distance (10 logical px by default).
 | `Ctrl` + drag | zoom to the box (SELECT untouched) |
 | Middle-drag, or `Space` + left-drag | pan. Toolbar controls never take keyboard focus, so `Space` can't press one. |
 | Wheel · `Shift` + wheel | zoom about the pointer · zoom 2× per notch |
+| `Ctrl` + wheel · `Ctrl+Shift` + wheel, or a horizontal wheel | pan vertically · pan horizontally |
 | Right-click | context menu ([5.9](05-map-power-grid-and-layers.md#hover)) |
 | Thumb buttons | Back / Forward |
 | Click the legend | colour popover |
@@ -94,10 +106,11 @@ Drags start after the platform drag distance (10 logical px by default).
 | Ramp bar: drag a handle · `Shift` + drag | move that end of the range · without snapping |
 | Ramp bar: drag between the handles · wheel · double-click | slide the range · zoom the range · automatic range |
 
-### Layer strip and lists
+### The Layers sidebar and lists
 
-Click a row to toggle it; drag down the checkboxes to paint a range; drag the bracket's handles
-([5.8](05-map-power-grid-and-layers.md#bracket)); `S` on hover solos a row.
+Click a row's checkbox to toggle it and its swatch to edit its colour; drag down the checkboxes to
+paint a range; drag the bracket's handles ([5.8](05-map-power-grid-and-layers.md#bracket)); `S` on
+hover solos a row.
 
 ### Numeric fields
 
@@ -122,8 +135,8 @@ the Reff result on the map.
 
 Anything expected to take more than about 300 ms shows determinate progress with named stages,
 elapsed time and an estimate, offers **Cancel**, and leaves the rest of the UI usable. That covers
-loading (with the DEF's instances and PG shapes read in parallel, and display results after the
-signoff result), hotspot clustering, regex filters over tens of millions of names, and full-table
+loading (the DEF's instances and PG shapes as one stage, display results after the signoff
+result), hotspot clustering, regex filters over tens of millions of names, and full-table
 sorts. Progress is shown in the window, never only on stdout.
 
 ---
@@ -136,7 +149,7 @@ Undo works on snapshots of the analytical state, and it is trustworthy enough to
 | Undoable | Not undoable |
 |---|---|
 | Result on the map, quantity and readout unit | Camera moves (navigation history covers them, [5.10](05-map-power-grid-and-layers.md#navigation)) |
-| The heat net selection | Grid-net and layer visibility, including bracket moves |
+| The heat net selection | Grid-net and layer visibility, layer colours and bracket moves |
 | Rule edits (all in WHAT-IF) | Hover, scroll positions, panel sizes |
 | FILTER and SELECT: add, edit, toggle, negate, remove, clear, Keep, Exclude | Loading inputs |
 | The colour specification and exploration limits | Pinning, the trace pin choice and trace element selection |
@@ -157,7 +170,7 @@ Undo works on snapshots of the analytical state, and it is trustworthy enough to
 | | Session (`*.gav.json`, [10.7](10-run-bundle-and-file-formats.md#session-file)) | Preferences (`~/.config/grid-analysis-viewer/prefs.json`) |
 |---|---|---|
 | Purpose | reproduce a view for a colleague, or resume a review tomorrow | personal ergonomics across all runs |
-| Contents | the run list (one run today) with the run source and a **fingerprint per input file**; the result on the map and its quantity; per result, the colour state and exploration limit; the heat net selection; rules source, hash and WHAT-IF diff; hotspot settings; FILTER, SELECT and Sets; the pinned object (any type) and the trace pin choice; **camera**; overlay, grid-net and layer visibility and the bracket position; histogram settings; the current table tab; the app version | everything in the Preferences dialog ([2.8](02-workspace-layout-and-top-chrome.md#modals)) |
+| Contents | the run list (one run today) with the run source and a **fingerprint per input file**; the result on the map and its quantity; per result, the colour state and exploration limit; the heat net selection; rules source, hash and WHAT-IF diff; hotspot settings; FILTER, SELECT and Sets; the pinned object (any type) and the trace pin choice; **camera**; overlay and grid-net visibility; the hidden layers and the bracket's ends, by layer name; histogram settings; the current table tab; the app version | everything in the Preferences dialog ([2.8](02-workspace-layout-and-top-chrome.md#modals)), the Layers sidebar's open state, and layer colours per tech LEF |
 | Never | personal ergonomics | anything that changes a verdict or a count |
 
 - **Fingerprints** record each input's path, size, modification time and a content hash (of the
@@ -216,7 +229,7 @@ grid-analysis-viewer [--run DIR] [--def FILE] [--lef FILE]... [--tech-lef FILE]
 - With an offscreen platform (`QT_QPA_PLATFORM=offscreen`), `--screenshot` renders the full GUI at
   `--size` (default 1600×980) after loading, then exits, for regression dashboards and reports on
   compute nodes. Headless screenshots carry the provenance footer. JSON reports and a non-zero exit
-  on FAIL are planned ([9.10](09-roadmap-and-future.md#ci)).
+  on `FAIL` or `INCOMPLETE` are planned ([9.10](09-roadmap-and-future.md#ci)).
 - Exit status: 0 on success, 2 for bad arguments, 3 when the run or a design file fails to load.
 
 ---
@@ -241,6 +254,8 @@ forwarding, where every full-canvas repaint crosses the network and subtle gradi
 | State | Behaviour |
 |---|---|
 | No run loaded | the empty state ([2.7](02-workspace-layout-and-top-chrome.md#empty-state)) |
+| Incomplete evidence | `⚠ INCOMPLETE` with what is missing ([3.8](03-data-model-and-signoff-rules.md#verdict)); everything else works, and the missing arcs count as NA (`no data`) |
+| A load that stops, is refused or is cancelled | the current session is untouched ([2.6](02-workspace-layout-and-top-chrome.md#input-files)) |
 | No IR result in the run | `NO VERDICT · display only`; rules, Signoff mode, hotspots and worst lists disabled with that reason ([3.8](03-data-model-and-signoff-rules.md#verdict)) |
 | Static signoff result | no window dimension; no waveforms |
 | A display result still loading | listed as `loading` in the result selector and the Input Files dialog; selecting it is disabled until it is ready |

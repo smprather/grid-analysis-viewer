@@ -12,34 +12,36 @@ off leaves a clean physical and power-grid viewer with the same camera, pin and 
 
 ```
 +-----------------------------------------------------------------------------------------------+
-| MAP  [Signoff | Ramp | Bands]  [Fit]  [Nets ▾]  [Layers ▾]                               [⤢]  |
+| MAP  [Signoff | Ramp | Bands]  [Fit]  [Nets ▾]  [Layers]                 ⚙  ⤢ │ LAYERS      ◂ |
 +-----------------------------------------------------------------------------------------------+
-|                                                                     +---------+       RDL     |
-|      +-------------------------------------------------------+      | minimap |       RV      |
-|      | die                                                   |      +---------+       M15     |
-|      |        H1 ┌─────────┐                                 |                         …      |
-|      |           │ hotspot │        ⊕ pinned instance        |                      ┌◆ M3     |
-|      |           └─────────┘                                 |                      ●  V2     |
-|      |    ======== M8 VDD_CORE (cased) ========              |                      └◆ M2     |
-|      |                                                       |                         V1     |
-|      +-------------------------------------------------------+                         M1     |
-|  +-------------+                                                                              |
-|  | legend      |                            ├── 100 µm ──┤                         layer strip|
-|  +-------------+                                                                              |
-|                                                                                               |
+|                                                         +---------+           │ [Filter…    ] |
+|      +---------------------------------------------+    | minimap |           │ [All       ▾] |
+|      | die                                         |    +---------+           │    [x] RDL    |
+|      |        H1 ┌─────────┐                       |                          │    [x] RV     |
+|      |           │ hotspot │    ⊕ pinned instance  |                          │     …         |
+|      |           └─────────┘                       |                          │ ┌◆ [x] M3     |
+|      |    ======== M8 VDD_CORE (cased) ========    |                          │ ●  [x] V2     |
+|      |                                             |                          │ └◆ [x] M2     |
+|      +---------------------------------------------+                          │    [ ] V1     |
+|  +-------------+                                                              │    [ ] M1     |
+|  | legend      |                       ├── 100 µm ──┤                         │               |
+|  +-------------+                                                              │               |
+|                                                                               │   148 px      |
 +-----------------------------------------------------------------------------------------------+
 ```
 
 - **Header** (28 px): colour mode, `Fit` (`F`, `Home`), the **Nets** popover
-  ([5.6](#nets)), the **Layers** popover ([5.7](#layers)), maximize. Colour range and palette open
-  from the legend ([6.4](06-distribution-and-color.md#colour-popover)). Which result is on the map is
+  ([5.6](#nets)), the **Layers** button, which opens and closes the Layers sidebar
+  ([5.7](#layers)), the `⚙` **Display** popover ([5.7](#display)), maximize. Colour range and
+  palette open from the legend ([6.4](06-distribution-and-color.md#colour-popover)). Which result is on the map is
   chosen in the header's result selector ([2.2](02-workspace-layout-and-top-chrome.md#header)).
 - **Overlays drawn on the canvas, taking no layout width:**
   - the colour **legend**, bottom-left, on a translucent plate;
   - the **minimap**, top-right: die outline, a draggable viewport rectangle, hotspot dots and the
     pinned instance;
-  - the **scale bar**, bottom-right, in 1/2/5 × 10ⁿ µm lengths;
-  - the **layer strip** with the bracket, on the right edge ([5.8](#bracket)).
+  - the **scale bar**, bottom-right, in 1/2/5 × 10ⁿ µm lengths.
+- **Docked beside the canvas:** the **Layers sidebar** with the bracket, 148 px when open and
+  closed by default ([5.7](#layers), [5.8](#bracket)). The diagram shows it open.
 - No axis rulers. Coordinates are in the status bar; scale comes from the scale bar, which also
   appears in screenshots.
 
@@ -56,7 +58,7 @@ Frames are rasterized natively at device-pixel resolution; thin vector overlays 
 | 1 | Context silhouette | Instances outside F, in `map_context` (`#343A45`, about 1.6:1), so the die never disappears when you filter down to 50 cells. |
 | 2 | Heatmap | For arc and instance results, the view's value for each instance ([3.6](03-data-model-and-signoff-rules.md#views)), aggregated per pixel ([5.4](#aggregation)). For tile results, one filled rectangle per tile. Domains that are off in this run get a flat neutral fill labelled `OFF`. |
 | 3 | Instances | Cell outlines. With the heatmap off, slate outlines and fills read like a layout editor; with it on and zoomed in (≥ 6 px cell height), thin outlines separate neighbours. |
-| 4 | Cell labels | The **master cell name** inside each cell once it is at least the label size tall and 28 px wide, clipped to the cell and elided. The label size is a preference (6–16 pt, default 8 pt). |
+| 4 | Cell labels | The **master cell name** inside each cell once it is at least the label size tall and 28 px wide, clipped to the cell and elided. The label size is a preference (9–16 pt, default 9 pt). |
 | 5 | Power grid | Stripes, rings, followpins, pins and vias, in physical stack order, with a 1 px dark casing ([5.5](#power-grid)). |
 | 6 | Supplies and switches | Domain outlines with label chips; switch glyphs ([5.5](#power-grid)). |
 | 7 | LRP trace | The pinned instance's trace ([5.11](#trace-overlay)). |
@@ -131,8 +133,8 @@ the same way.
 <a id="power-grid"></a>
 ## 5.5 The power grid
 
-**The power grid is always loaded.** Reading the DEF reads instances and PG-net shapes together,
-in parallel ([3.1](03-data-model-and-signoff-rules.md#session)). There is no "load power grid"
+**The power grid is always loaded.** Reading the DEF loads instances and PG-net shapes together,
+in one atomic load ([3.1](03-data-model-and-signoff-rules.md#session)). There is no "load power grid"
 step and no state in which the grid is missing while the instances are present.
 
 ### Legibility over the heatmap
@@ -142,8 +144,8 @@ about 1.0:1 against some heatmap colour.
 
 - **Casing:** every thin overlay (rails, via markers, outlines, crosshair, markers, traces) has a
   1 px dark outline. That raises the worst case to at least 3.26:1 for every overlay colour over
-  every bundled palette and the Signoff ramp. Casing can be turned off in the Layers popover.
-- **Heatmap opacity**: a slider in the Layers popover, plus a **PDN focus** preset (heatmap at 35%
+  every bundled palette and the Signoff ramp. Casing can be turned off in the Display popover.
+- **Heatmap opacity**: a slider in the Display popover, plus a **PDN focus** preset (heatmap at 35%
   and desaturated, rails fully opaque).
 - **Peek**: hold `A` to hide the heatmap; release to restore. `Shift+A` latches it.
 
@@ -154,10 +156,13 @@ about 1.0:1 against some heatmap colour.
   are wide enough to carry one. The family reads at a glance, and the parent and switched meshes
   still separate when zoomed in. The ground net is a neutral light grey, so hue always means a power
   supply. No new warm hues are added.
-- **By layer**: a cyclic palette per routing and cut layer, so stack connectivity
-  (`M4` → `V4` → `M5`) stands out.
+- **By layer**: each layer's **stored colour**, by default a cyclic palette over the routing and
+  cut layers, so stack connectivity (`M4` → `V4` → `M5`) stands out.
+- Stored layer colours draw the grid in By layer mode only. In By net mode the grid takes net
+  colours, and the Layers sidebar's swatches keep showing, and editing, the stored layer colours
+  ([5.7](#layers)).
 - Net and layer colours are edited in the Power-grid appearance dialog
-  ([2.8](02-workspace-layout-and-top-chrome.md#modals)).
+  ([2.8](02-workspace-layout-and-top-chrome.md#modals)); layer colours also from the sidebar.
 
 ### Geometry classes
 
@@ -214,51 +219,89 @@ NETS                         heat   grid
 ---
 
 <a id="layers"></a>
-## 5.7 The Layers popover
+## 5.7 The Layers sidebar and the Display popover
 
-Opened from the map header (or the command palette), it holds what changes occasionally:
+Layer controls live in one place, the **Layers sidebar**, which holds the stack and the bracket and
+nothing else. Everything else about what the map draws is in the **Display popover** (`⚙` in the map
+header), which changes only occasionally.
+
+### The Layers sidebar
+
+A 148 px column docked at the map's right edge, never drawn over the canvas. `L`, the map header's
+`Layers` button, `View → Layers sidebar` or the command palette open and close it. It is closed by
+default; whether it starts open is a preference, *as last left* by default
+([2.8](02-workspace-layout-and-top-chrome.md#modals)).
 
 ```
-LAYERS                                                     ✕
-[ Filter layers…                                          ]
+LAYERS          ◂
+[Filter layers… ]
+[All           ▾]
+31 / 31 shown
+    [x] ■ RDL   H
+    [x] ▨ RV
+    [x] ■ M15   H
+    [x] ▨ V14
+     …
+ ┌◆ [x] ■ M3    H
+ ●  [x] ▨ V2
+ └◆ [x] ■ M2    V
+    [ ] ▨ V1
+    [ ] ■ M1    H
+```
+
+- **The browsable stack** comes from the tech LEF, in declaration order: from the first
+  `TYPE ROUTING` layer through the last routing or ordinary cut layer, keeping every routing and
+  ordinary cut layer in between, including a cut layer that ends the stack. Other layer types are
+  left out, and so are passivation cuts, recognised by their `LEF58_TYPE "TYPE PASSIVATION ;"`
+  property and never by name ([10.5](10-run-bundle-and-file-formats.md#def-lef)). A layer stays
+  listed when it holds no grid shapes. A DEF that uses a left-out layer neither adds a row for it
+  nor draws its shapes; the skipped shapes are counted in one Info message.
+- The stack is listed **top first, with vias interleaved** (`RDL, RV, M15, V14 …`). Cut layers have a
+  hatched swatch. A row's tooltip gives the layer's type, direction and number of shapes or via
+  arrays.
+- **Visibility is the checkbox.** An empty checkbox means hidden. The name stays readable, in
+  `text_secondary`, because a hidden layer is content that can be turned back on, not a disabled
+  control. There is no eye icon ([1.4](01-visual-system-and-tokens.md#icons)).
+- **Colour is the swatch, separate from visibility.** Clicking a swatch opens a live colour picker;
+  picking never toggles the row, and Cancel restores the stored colour. The swatch always shows the
+  layer's stored colour, hidden or not, and whichever mode colours the map; stored layer colours draw
+  the grid in By layer mode only ([5.5](#power-grid)).
+- **Filter** narrows the rows by name. **Presets:** All · Metals only · Vias only · Upper mesh (Mₖ
+  and up) · Lower stack · Custom.
+- **Drag down the checkboxes** to toggle a range (paint-to-toggle).
+- **Solo** (`S`, shown on row hover in place of the direction) shows only that layer; the context
+  menu adds *Solo with adjacent vias*. `All` restores. Alt-click is never used, because Linux window
+  managers take Alt+mouse.
+- The **bracket** sits in the sidebar's left gutter ([5.8](#bracket)).
+- Hidden layers and the bracket are saved in the session by layer name, and are outside undo
+  ([8.5](08-interaction-and-state.md#undo)).
+
+<a id="display"></a>
+### The Display popover
+
+Opened from `⚙` in the map header, `Map → Display…` or the command palette:
+
+```
+DISPLAY                                                    ✕
 ▾ DATA        [x] Heatmap   opacity ▕█████▏░░ 80%   [x] Instances   preset [PDN focus]
 ▾ OVERLAYS    [x] Worst markers  N [10]   W      [ ] Hotspots (9)   H      [ ] Pads (28/4/32)
               [x] Domains   [ ] Switches (1,248)   [x] LRP trace   R   colour [Accent | Layer]
-              [x] Legend    [x] Scale bar    [x] Minimap    [x] Layer strip
-▾ GRID        Color [Net | Layer]    [x] Followpins   [x] Vias   [x] Casing
-▾ STACK       31 / 31 shown    preset [All ▾]           (bracket shown alongside, 5.8)
-  [x] ■ RDL   H         64                         S
-  [x] ▨ RV    cut       64                         S
-  [x] ■ M15   H         20                         S
-  [x] ▨ V14   cut      172                         S
-  ...
+              [x] Legend    [x] Scale bar    [x] Minimap
+▾ GRID        Colour [Net | Layer]    [x] Followpins   [x] Vias   [x] Casing
 ```
 
-- The stack is listed in **physical order with vias interleaved** (`M15, V14, M14 …`), top first.
-  Cut layers are marked by a `cut` tag and a hatched swatch. The count is the number of shapes or
-  via arrays on the layer.
-- **Presets:** All · Metals only · Vias only · Upper mesh (Mₖ and up) · Lower stack · Custom.
-- **Drag down the checkboxes** to toggle a range (paint-to-toggle).
-- **Solo** (`S`, shown on row hover) shows only that layer; the context menu adds *Solo with
-  adjacent vias*. `All` restores. Alt-click is never used, because Linux window managers take
-  Alt+mouse.
-- Hidden rows use secondary text and an eye-off icon, because they are content that can be turned
-  back on, not disabled controls.
+- Layers are not listed here: the stack has one surface, the sidebar.
 - Power density, Reff and every other result are chosen in the result selector, not here, so two
   rasters never compete on one canvas.
 
 ---
 
 <a id="bracket"></a>
-## 5.8 The layer strip and the bracket
+## 5.8 The bracket
 
-The **layer strip** is a narrow (about 44 px) column of layer names on the canvas's right edge. It
-shows each layer's visibility (filled or hollow), toggles a layer on click, and carries the
-**bracket**. It's the control you use constantly while tracing, so it costs no layout width.
-`L` shows or hides it.
-
-The bracket is a range selector drawn alongside the layer list, in both the strip and the popover,
-and the two stay in sync:
+The **bracket** is a range selector in the Layers sidebar's left gutter, beside the stack
+([5.7](#layers)). It is the control you use constantly while tracing: you sweep a window of layers
+up the stack while the pointer stays on the spot being traced.
 
 ```
         [ ] M4   V
@@ -281,7 +324,10 @@ and the two stay in sync:
 - **The checkboxes stay authoritative between moves.** You can turn off a layer inside the bracket;
   the bracket only acts on layers its edges cross.
 - **Keyboard.** `PgUp` / `PgDn` move the bracket one metal, with the vias following, while the map
-  or the strip has focus. The pointer can stay on the spot you're tracing.
+  or the sidebar has focus, **whether or not the sidebar is open**. With it closed, each step shows
+  the new range in the status bar's message slot (`Layers M3–M4`,
+  [2.4](02-workspace-layout-and-top-chrome.md#status-bar)). The pointer can stay on the spot
+  you're tracing.
 - **Exits.** The via layers just outside each end are drawn dimmed, showing where the connection
   continues before you step. This is a preference, on by default
   ([2.8](02-workspace-layout-and-top-chrome.md#modals)).
@@ -348,6 +394,8 @@ or to a floating callout if the user prefers that:
   on pointer* remains as an option, animated over about 150 ms with a time-based
   lock (wheel idle ≥ 400 ms), and zooming out about the same point.
 - **Fit**: `F` or `Home`. **Zoom to pinned**: `Z`. **Zoom to selection**: `Shift+Z`.
+- **Centre on pointer** (`C`, map focused): pans so the point under the pointer moves to the view
+  centre. Zoom, SELECT and the pinned object don't change.
 - **Back / Forward** (`Alt+←` / `Alt+→`, and the mouse thumb buttons) walk a navigation history of
   camera and pinned object, pushed on every discrete jump (zoom to an object, Fit, `N`, list
   clicks) and at the end of a pan or zoom after one second idle. Camera moves are not undo steps;
@@ -381,8 +429,8 @@ toggles it), the map draws the trace of the pin shown in the Trace tab
 
 - **Colour:** `accent`, the pinned object's colour, with the 1 px casing. The trace is part of the
   pinned object, so it needs no colour of its own, and `accent` is already checked against every
-  grid colour and palette ([1.6](01-visual-system-and-tokens.md#assertions)). The Layers popover
-  offers *colour by layer*, using the grid's by-layer palette.
+  grid colour and palette ([1.6](01-visual-system-and-tokens.md#assertions)). The Display popover
+  offers *colour by layer*, using the stored layer colours.
 - **Selected element** (row clicked or element clicked): 5 px in `text_primary` over a 7 px `accent`
   outline. **Hovered element** (row or map): the same at 50% opacity.
 - **Hidden layers:** elements on layers that are turned off are still drawn, dashed and at 40%

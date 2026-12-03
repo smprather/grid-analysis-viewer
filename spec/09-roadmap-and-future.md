@@ -11,7 +11,7 @@ with users.
 
 - **Horizon 1 (next):** resistance and comparison. Effective resistance and LRP tracing are the top
   priorities, followed by tiled power density and the two-run delta mode.
-- **Horizon 2:** signoff workflow and data breadth.
+- **Horizon 2:** signoff workflow and data breadth, including grid electromigration (EM).
 - **Horizon 3:** polish and platform.
 
 Items within a horizon are in priority order. Each lists what is **already in place**, so the
@@ -176,19 +176,24 @@ filter, never a waiver ([4.3](04-filtering-selection-and-kpis.md#keep-exclude)).
 
 - `--report out.json`: the verdict matrix, per-rule counts, worst items, hotspots with classes, the
   at-risk count, and the provenance.
-- `--fail-on-violation`: a non-zero exit status on FAIL, so an IR verdict can gate a flow.
+- `--fail-on-violation`: a non-zero exit status on `FAIL`, and a different one on `INCOMPLETE`, so an
+  IR verdict can gate a flow and missing evidence never passes for a pass.
 - `--bookmarks session.gav.json --out-dir pngs/`: every bookmark rendered as a stamped PNG.
 
 <a id="grid-data"></a>
-## 9.11 The power grid coloured by data, and grid EM
+## 9.11 Grid data and electromigration (EM)
 
 - A **grid-shape carrier** for results: values per DEF shape or per grid node, so the grid itself can
   be coloured. First uses: **voltage** on the heatmap's palette and range, so drop along the grid
   and drop at the cells read on one scale (power nets in % of the net's nominal; the ground net in
   mV, because a shared ground has no single % base); and **current density**.
-- **Grid electromigration:** current density against EM limits per shape and via, with its own rule
-  family and verdict row. Whether EM is in scope is an open question
-  ([README](README.md#open-questions)); the carrier makes it cheap either way.
+- **Grid electromigration** is in scope: the viewer is for EM and IR review, IR first. The run
+  provides, per shape and via, the current and its **EM utilization**: current over the limit that
+  applies to that shape, in %. Utilization is already normalized, so shapes of every layer and
+  width share one Signoff-coloured grid, as arcs on different supplies share one IR map. EM gets
+  its own rule family (limits on utilization, in %), its own row in the verdict matrix, worst lists
+  and hotspots of shapes, and the bracket to walk a failing via stack. As with LRP traces, the
+  viewer renders what the run computes and derives no limits itself.
 - A **V(t) sparkline** in the Inspector where the run has per-instance voltage waveforms, with the
   window bands marked.
 
@@ -240,7 +245,7 @@ preferences (personal ergonomics), never in sessions.
   These explain Reff and LRP outliers.
 - **Backside power delivery:** the layer order of the tech LEF already allows layers below the
   devices ([10.5](10-run-bundle-and-file-formats.md#def-lef)). Next, mark the device level in the
-  layer strip and draw backside layers under the instance layer, with the bracket crossing it.
+  Layers sidebar and draw backside layers under the instance layer, with the bracket crossing it.
 - **Fix guidance export:** hotspots with their likely cause and suggested actions (add straps,
   enlarge via arrays, add switches, spread cells), written as a file the place-and-route flow can
   read.
@@ -276,6 +281,7 @@ preferences (personal ergonomics), never in sessions.
   - start with a filter applied, and count how often the filtered count is reported as the block
     verdict;
   - open `idle` and ask whether the block passes and what was evaluated;
+  - open `idle_gap` ([11.4.1](11-synthetic-data.md#fixtures)) and ask whether the block passes;
   - with readouts in mV, ask which supply is in the worst shape;
   - leave Reff on the map and ask for the verdict.
 - **Comprehension probe:** afterwards, ask what `EFF`, `ELAPSE`, `×limit`, `Over limit +2.62 %`,
@@ -298,8 +304,11 @@ preferences (personal ergonomics), never in sessions.
 
 ### Performance budgets
 
-Reference VM, on a local display and over a remote desktop, 50 M instances (a scale dataset,
-[11.7](11-synthetic-data.md#scale)), power grid loaded:
+The gate is one reference workload: the reference VM, 50 M instances (a scale dataset,
+[11.7](11-synthetic-data.md#scale)), power grid loaded, measured **on a local display and over a
+real remote desktop**. Measurements on smaller designs, or of single code paths, guide development;
+they are never evidence that a budget is met. An unchanged frame is still a full repaint over the
+network, so remote figures are measured, not inferred from local ones.
 
 | Interaction | p95 budget |
 |---|---|
@@ -307,14 +316,15 @@ Reference VM, on a local display and over a remote desktop, 50 M instances (a sc
 | FILTER or SELECT edit → all views | ≤ 250 ms (progress shown beyond 300 ms) |
 | Switch the result on the map → first full frame | ≤ 250 ms |
 | Pin an instance → its trace drawn and the Trace tab filled | ≤ 100 ms |
-| Pan or zoom frame at full-chip zoom | ≤ 33 ms |
+| Pan or zoom at full-chip zoom: input → exact frame | ≤ 33 ms. A preview drawn before the exact frame is allowed only when input → preview and input → exact frame are both measured and reported. |
 | Bracket step (`PgUp` / `PgDn`) → redraw | ≤ 33 ms |
-| Run load | staged progress; the DEF's instances and PG shapes read in parallel; first frame from the signoff result alone; throughput target set by measurement |
+| Run load | staged progress and atomic publication; first frame from the signoff result alone; cold and warm load time and peak memory reported; throughput target set by measurement |
 
 ### Ongoing
 
 - The colour assertions of [1.6](01-visual-system-and-tokens.md#assertions) run in CI.
-- The golden anchors ([11.5](11-synthetic-data.md#anchors)) run in CI.
+- The golden anchors ([11.5](11-synthetic-data.md#anchors)) run in CI, including the conformance
+  fixtures, which are checked arc by arc, not by aggregate counts alone.
 - Opt-in, local-only command-usage counters show which features are used before the next pruning
   round.
 - A keyboard-only run-through of the main tasks before each release.

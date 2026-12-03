@@ -54,6 +54,12 @@ the origin at the die's lower-left corner.
 `M1 V1 M2 V2 … M14 V14 M15 RV RDL` (16 routing and 15 cut layers). Odd metals and `RDL` are
 horizontal; even metals are vertical. `Vk` joins `Mk` and `Mk+1`; `RV` joins `M15` and `RDL`.
 
+The file also declares three layers that the browsable stack must leave out
+([5.7](05-map-power-grid-and-layers.md#layers)): `POLY` (`TYPE MASTERSLICE`) and `CO` (`TYPE CUT`)
+before `M1`, and `PASV` after `RDL`, a `TYPE CUT` layer with
+`PROPERTY LEF58_TYPE "TYPE PASSIVATION ;"` (declared in `PROPERTYDEFINITIONS`). The browsable
+stack is the 31 layers `M1` … `RDL`.
+
 | Routing layers | Sheet resistance (Ω/□) |
 |---|---:|
 | M1 | 0.150 |
@@ -182,6 +188,10 @@ crossing the domain becomes `VDD_CORE` outside it and `VDD_MATH_SW` inside it, w
 
 In this table VDD means `VDD_CORE` outside the domain and `VDD_MATH_SW` inside it.
 
+**Nets.** `VDD_CORE`, `VDD_MATH_SW` and `VDD_SRAM` have `+ USE POWER` and `VSS` has `+ USE GROUND`,
+with `+ VOLTAGE` 750, 750, 850 and 0 (mV), so every supply verifies against the run
+([3.1](03-data-model-and-signoff-rules.md#session)).
+
 **Vias.** A via stack is placed wherever two shapes of the same net cross on the layer pairs below,
 with one via per cut layer in between:
 
@@ -220,7 +230,9 @@ which is `VDD_MATH_SW`.
 <a id="g-pads"></a>
 ### 11.2.6 Pads
 
-An 8 × 8 array of 40 × 40 pads on `RDL`, centred on (125 + 250i, 125 + 250j), i, j = 0…7.
+An 8 × 8 array of 40 × 40 pads on `RDL`, centred on (125 + 250i, 125 + 250j), i, j = 0…7. Each pad's
+net also has a 36 × 36 `PASV` rectangle centred on the pad: geometry on a layer outside the
+browsable stack, which the viewer must skip.
 
 - `VDD_SRAM`: (i, j) = (5, 2), (6, 3), (5, 4), (6, 5).
 - Otherwise `VSS` when i + j is even and `VDD_CORE` when it is odd.
@@ -507,6 +519,20 @@ catalog is one result, `dyn` (signoff), with the same windows. Every arc not on 
 0.35 × its `dynamic_vec` values in every window and metric; `VDD_MATH_SW` arcs have no rows. Every
 switch is `off` with zero Vds and current. No traces, feeders or other results.
 
+<a id="fixtures"></a>
+### 11.4.1 Conformance fixtures
+
+`gav-synth golden` also writes four variants of `idle`, each a run directory of its own with the
+same design files and rules. Each changes a few rows, so the evidence rules of
+[3.8](03-data-model-and-signoff-rules.md#verdict) are tested item by item.
+
+| Run | Change from `idle` | Expected |
+|---|---|---|
+| `idle_gap` | the `dyn` rows of the array arcs (`VDDA`) of `u_core_top/u_sram_0` … `u_sram_11` are left out | `⚠ INCOMPLETE · 12 no data`; exactly those 12 arcs listed, NA `no data`; nothing else changes |
+| `idle_unlisted` | instance `u_dft/U3` is left out of the run (its instance, arc and result rows) but stays in the DEF | `⚠ INCOMPLETE · 1 instance not in the run`, naming it; one inventory error in the message log |
+| `idle_open` | the `dyn` rows of the arcs of `u_dft/U0`, `u_dft/U1` and `u_dft/U2` have null values with `na_reason = unconnected` | `▲ FAIL · 3 disconnected`; exactly those 3 arcs listed |
+| `idle_dup` | the `dyn` row of `u_dft/U0`'s arc appears twice | the load stops, naming `results/dyn.parquet` and that arc; a session already open is unchanged |
+
 ---
 
 <a id="anchors"></a>
@@ -539,7 +565,12 @@ figure shown with fewer decimals must match after rounding.
 | A18 | `u_clk_buf_14`, other results | static EFF 2.31 % (P96), PWR 1.42 %, GND 0.89 % · Reff EFF 76.68 Ω (P97), PWR 54.27 Ω, GND 22.41 Ω · LRP PWR 64.19 Ω → `vsrc_VDD_5`, 169 µm · LRP GND 26.84 Ω → `vsrc_VSS_9` · power 0.418 mW, switching 0.221 mW (P99 in net, P91 in master), local power 3.1× |
 | A19 | `u_clk_buf_14` power-pin trace | the 28 elements of [11.3.7](#g-lrp); cumulative 64.19 Ω and 1.420 % (10.650 mV) at element 28; 0.771 % (5.785 mV) after the switch |
 | A20 | run `idle` | `✓ PASS · VDD_MATH_SW off (1,519,236 pins not evaluated)`; 18,204 backup arcs evaluated |
-| A21 | golden load | no errors and no warnings in the message log |
+| A21 | golden load | no errors and no warnings in the message log; one Info message: 64 shapes on `PASV` skipped |
+| A22 | browsable stack | 31 layers, `RDL` … `M1` top first; `POLY`, `CO` and `PASV` left out |
+| A23 | `idle_gap` | `⚠ INCOMPLETE · 12 no data`; the 12 `VDDA` arcs of `u_sram_0` … `u_sram_11` |
+| A24 | `idle_unlisted` | `⚠ INCOMPLETE · 1 instance not in the run`: `u_dft/U3` |
+| A25 | `idle_open` | `▲ FAIL · 3 disconnected`: the arcs of `u_dft/U0`, `U1`, `U2` |
+| A26 | `idle_dup` | load stopped at `results/dyn.parquet`, the arc of `u_dft/U0`; an open session unchanged |
 
 ---
 
@@ -607,7 +638,8 @@ Anchors don't apply; the self-checks do.
 4. Every power pin reaches a pad of its net (through a switch for switched nets), unless it is
    reported as unconnected.
 5. The bundle passes every load check of [3.1](03-data-model-and-signoff-rules.md#session) without
-   errors.
+   errors. The conformance fixtures ([11.4.1](#fixtures)) break this on purpose; their anchors say
+   what they must do instead.
 6. Every trace: elements chain end to end; each `wire` lies on a DEF shape of its layer and net and
    each `via` on a via of its cut layer; resistances sum to the `lrp` value; drops sum to the basis
    result's value within 0.1%; nets change only at a switch, from the switched net to its parent.

@@ -15,11 +15,15 @@ test fixture and file name in this repository.
 
 ## 2. The specification is the source of truth
 
-- `spec/` is maintained upstream and copied into this repository; **don't edit it**. Local changes
-  will be overwritten.
-- When the implementation needs a decision the spec doesn't make, or the spec looks wrong, record
-  it in `docs/spec-questions.md` (create it if needed). Then take the simplest option that keeps to
-  the spec's tenets ([`spec/README.md`](spec/README.md), section 2).
+- `spec/` is the design, and this repository is its only home. Behaviour changes **spec first**:
+  change the spec, then the code, in the same commit or an earlier one. Code that disagrees with the
+  spec is a bug in one of them; never leave the two quietly apart.
+- Keep the spec self-consistent: when a section changes, update every chapter that states the same
+  thing (the glossary, the keymap, the anchors, the diagrams) and check the cross-reference links.
+  Diagrams keep their column widths.
+- When the implementation needs a decision the spec doesn't make, record it in
+  [`docs/spec-questions.md`](docs/spec-questions.md). Then take the simplest option that keeps to
+  the spec's tenets ([`spec/README.md`](spec/README.md), section 2), or settle it in the spec.
 - Section numbers like "3.6" refer to the spec's chapters and sections.
 
 ## 3. Synthetic data only
@@ -42,8 +46,13 @@ test fixture and file name in this repository.
 - **One arc per instance per view**, chosen by normalized severity, drives colour, rank, counts and
   the histogram ([3.6](spec/03-data-model-and-signoff-rules.md#views)).
 - **The design verdict never changes with FILTER, SELECT, the net selection, the result on the map
-  or the colour mode** ([3.8](spec/03-data-model-and-signoff-rules.md#verdict)). Only the signoff
-  result has rules; display results have none ([3.1.1](spec/03-data-model-and-signoff-rules.md#results)).
+  or the colour mode** ([3.8](spec/03-data-model-and-signoff-rules.md#verdict)). It takes no input
+  from a view. Only the signoff result has rules; display results have none
+  ([3.1.1](spec/03-data-model-and-signoff-rules.md#results)).
+- **A pass needs complete evidence.** Missing values, components missing from the run and unverified
+  supplies make the verdict `INCOMPLETE`, never `PASS`; an NA reason comes from the run, never from
+  inference ([3.3](spec/03-data-model-and-signoff-rules.md#na)). PASS styling belongs to the design
+  verdict alone.
 - **LRP traces are rendered as the run provides them**, never computed or rerouted
   ([3.10](spec/03-data-model-and-signoff-rules.md#traces)).
 - **Hover readouts show the master cell, never the instance path**
@@ -54,4 +63,5 @@ test fixture and file name in this repository.
 ## 5. Style
 
 - Indent with spaces, never tabs: 4 spaces in code, 2 in Markdown and YAML.
-- Keep the repository's checks passing before every commit.
+- Keep the repository's checks passing before every commit
+  ([docs/implementation.md](docs/implementation.md#checks-before-every-commit)).
