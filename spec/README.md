@@ -20,7 +20,7 @@ golden runs ([3.9](03-data-model-and-signoff-rules.md#golden-runs)).
 | [2. Workspace, top chrome and dialogs](02-workspace-layout-and-top-chrome.md) | the window, pixel budget, collapse and responsive rules, header, status bar, menus, Input Files, empty state, dialogs and Preferences |
 | [3. Data model, supplies and signoff rules](03-data-model-and-signoff-rules.md) | one run per session, inputs and load checks, supplies and topology, arcs, units, rules, evaluation, views, worst, the verdict, golden runs |
 | [4. Filtering, selection, sets and the KPI strip](04-filtering-selection-and-kpis.md) | the set model, the scope bar, faceted SELECT, Keep and Exclude, Sets, Find and the quick filter, the Rules editor, the KPI strip |
-| [5. Map, power grid and layers](05-map-power-grid-and-layers.md) | canvas anatomy and drawing order, colour modes, aggregation, the power grid, the Nets list, the Layers popover, the layer strip and bracket, hover and picking, navigation |
+| [5. Map, power grid and layers](05-map-power-grid-and-layers.md) | canvas anatomy and drawing order, colour modes, aggregation, the power grid, the Nets list, the Layers sidebar and bracket, hover and picking, navigation |
 | [6. Distribution and colour](06-distribution-and-color.md) | the histogram and survival strip, the ramp bar, Signoff ramps, the legend, the colour popover, the Advanced colour window |
 | [7. Navigator, Inspector and tables](07-navigator-inspector-and-tables.md) | the triage column, hotspots, the polymorphic Inspector, the tables, the Switches table, exports |
 | [8. Keyboard, mouse, undo, sessions and provenance](08-interaction-and-state.md) | keymap, mouse, command palette, long operations, undo, sessions, provenance stamps, headless use, remote displays, degraded states |
@@ -89,8 +89,9 @@ pass/fail distinction pairs colour with a shape and a word.
 
 ### 2.7 The map gets the pixels
 
-What changes constantly is on screen, mostly drawn over the canvas; what changes occasionally is in
-popovers; what changes rarely is in dialogs. At the default window the map canvas is 926 × 747 px,
+What changes constantly is on screen, mostly drawn over the canvas, with the layer stack in one
+docked sidebar while tracing; what changes occasionally is in popovers; what changes rarely is in
+dialogs. At the default window the map canvas is 926 × 747 px,
 about 1,506 px wide with both side columns collapsed.
 
 ---

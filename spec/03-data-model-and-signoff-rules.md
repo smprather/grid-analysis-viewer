@@ -36,8 +36,8 @@ computes from these definitions; none of them redefines a term. Examples use the
 
 | Input | | Enables |
 |---|---|---|
-| DEF | required | instances and their placement, die area, and the power-grid (PG-net) shapes. Instances and PG shapes are **always read together, in parallel**; there is no separate "load power grid" step. |
-| LEF and tech LEF | required | layer stack, routing directions, via geometry |
+| DEF | required | instances and their placement, die area, and the power-grid (PG-net) shapes. Instances and PG shapes are **always read together, atomically**; there is no separate "load power grid" step. |
+| LEF and tech LEF | required | layer stack (the browsable one is defined in [5.7](05-map-power-grid-and-layers.md#layers)), routing directions, via geometry |
 | Liberty | optional | cell classes (clock, sequential, macro, switch, retention, isolation, level shifter, always-on) and supply-pin roles, for filters and rules |
 | Timing windows | optional | *not yet specified* ([open questions](README.md#open-questions)) |
 | Auxiliary data | optional | *not yet specified* |
@@ -47,6 +47,14 @@ the run's logs record which DEF and LEF files the analysis read, those paths are
 file that changed since the run is flagged. A loaded file can't be replaced during a session;
 Liberty, timing windows and auxiliary data can be unloaded
 ([2.6](02-workspace-layout-and-top-chrome.md#input-files)).
+
+<a id="report-only"></a>
+### Report-only sessions
+
+A voltage report can also be opened **alone**, without the DEF and the LEFs. The session is then
+**report-only**: the map and every geometry panel are unavailable with a reason, and the header
+shows the **report check** rather than a design verdict ([3.8](#verdict)). Report-only is for
+inspecting and processing the report — including in batch — never for claiming a full run.
 
 ### Checks on load
 
@@ -80,6 +88,9 @@ dialog and the message log, and are recorded in the session.
   nets they feed through power switches. **A switched net inherits its parent's nominal.**
 - A net with neither a nominal nor a parent is an error. Its arcs show `%` as NA with the reason
   `no nominal`. The viewer never falls back to a single design-wide VDD.
+- Topology is never inferred from net names; the tree comes from the log. Supply identities and
+  nominals are verified against independent evidence before a verdict claims them
+  ([3.8](#verdict)).
 
 ### One ground net
 
@@ -198,6 +209,14 @@ Unknown is never a pass. The verdict reports unknowns (`PASS · 12 unknown`), an
 property decides whether they count as unknown (default) or fail. Negative values (overshoot) are
 kept and binned. Instances without placement are counted in the verdict and listed, with a note on
 the map.
+
+Each reason needs its own evidence: `off` from the run's power-state entries, `unconnected` from
+connection evidence (a connectivity report, or the DEF's pin-to-grid geometry), `no activity` from
+activity data. A value the expected inventory promises but the report omits is **missing** — an
+error that makes the evidence incomplete ([3.8](#verdict)), never a zero, an `off` or a
+disconnection. And percentages are never combined across independently aggregated sources: `EFF`
+is `PWR + GND` within one arc's report, and power or ground quantities from separate reports are
+never summed into a signoff quantity.
 
 ---
 
@@ -342,7 +361,22 @@ labelled as not a signoff rule.
 - **PASS styling** (check icon, OK colour) belongs to the design verdict alone. A subset with zero
   failures is shown neutral, never as a pass.
 - In WHAT-IF the verdict is computed normally and labelled `WHAT-IF`.
-- The **verdict matrix** breaks the verdict down. Clicking a cell switches the view to it:
+
+### What the verdict needs
+
+The design verdict is shown only when the loaded evidence covers the whole run; otherwise the
+header shows a **report check**, and says why (below).
+
+- **Expected inventory.** The run states what to expect — the arcs it covers and the supply nets it
+  analysed. Every expected arc must be present in the results or accounted for by `off`. A report
+  that omits instances, arcs or supplies is **incomplete**, and says what is missing.
+- **Verified supplies.** Supply identities and nominals come from the run's logs and are checked
+  against independent evidence ([3.2](#supplies)). A net name alone proves nothing.
+- **One ground net**, and no arc or supply covered twice: overlapping reports are refused.
+- **Nothing is inferred.** Topology never comes from net names; a disconnection never from an
+  unavailable sample; a missing value is never reclassified as `off` or as unknown ([3.3](#na)).
+
+The **verdict matrix** breaks the verdict down. Clicking a cell switches the view to it:
 
 ```
 VERDICT  ▲ FAIL 655 · dynamic_vec · Rules: project (6)          by [quantity | supply]
@@ -357,6 +391,13 @@ VERDICT  ▲ FAIL 655 · dynamic_vec · Rules: project (6)          by [quantity
 ```
 
 Scope metrics (the KPI strip) are separate and always labelled with their scope
+([4.6](04-filtering-selection-and-kpis.md#kpi-strip)).
+
+**The report check.** In a report-only session ([3.1](#report-only)) or with incomplete evidence,
+the header shows a **report check**: the loaded report's canonical effective-drop quantity
+evaluated against the current limits, with failing and unknown counts — or `unavailable`. It is
+named a check, never PASS-styled, and never the design verdict. The same rule covers a scoped
+zero: a subset with no failures is neutral, never a pass
 ([4.6](04-filtering-selection-and-kpis.md#kpi-strip)).
 
 ---

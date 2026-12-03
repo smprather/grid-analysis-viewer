@@ -188,7 +188,7 @@ IN DESIGN 3,867,571       | FAILING 655                 | WORST 1.40×  +2.62 % 
 | Slot | Shows | Click |
 |---|---|---|
 | Scope | `IN DESIGN`, `IN FILTER` or `IN SELECTION`, with counts | — |
-| FAILING | failing instances in A, with the in-filter figure when SELECT is active. Shown with the fail colour and icon when > 0. A scoped zero is shown neutral, never as a pass. | toggles the Failing facet (`Ctrl+Shift+F`) |
+| FAILING | failing instances in A, with the in-filter figure when SELECT is active. Shown with the fail colour and icon when > 0. A scoped zero is shown neutral, never as a pass or a design verdict. | toggles the Failing facet (`Ctrl+Shift+F`) |
 | WORST | the worst instance's severity and over-limit ([3.7](03-data-model-and-signoff-rules.md#worst)); the tooltip adds its cell, Σ over-limit and mean over-limit | pins and zooms to the worst instance |
 | AT RISK | instances with `g < s ≤ 1` | toggles the At-risk facet |
 | Statistics | P50, P99 and PEAK in %; P99.9 and PEAK's cell in the tooltip | — |

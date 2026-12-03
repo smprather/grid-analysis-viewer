@@ -194,11 +194,20 @@ Reference VM, on a local display and over a remote desktop, 50 M instances, powe
 | FILTER or SELECT edit → all views | ≤ 250 ms (progress shown beyond 300 ms) |
 | Pan or zoom frame at full-chip zoom | ≤ 33 ms |
 | Bracket step (`PgUp` / `PgDn`) → redraw | ≤ 33 ms |
-| Run load | staged progress; the DEF's instances and PG shapes read in parallel; throughput target set by measurement |
+| Run load | staged progress and atomic publication; throughput target and peak RSS measured cold and warm |
+
+The gate is the **reference workload on a real remote display as well as a local one**: pan and
+zoom deltas measured on smaller synthetic designs are development signals, never gate evidence. A
+frame that redraws identically everywhere is still a full repaint over the network; measure
+input-to-preview and input-to-exact-frame separately before adopting a coalesced preview or
+trading memory for a tile cache.
 
 ### Ongoing
 
 - The colour assertions of [1.6](01-visual-system-and-tokens.md#assertions) run in CI.
+- Conformance fixtures are **row-level**: per-arc values and the awkward cases — missing arcs,
+  overlapping rules, report-only and incomplete runs — checked against golden-run rows
+  ([3.9](03-data-model-and-signoff-rules.md#golden-runs)), not aggregate counts alone.
 - Opt-in, local-only command-usage counters show which features are used before the next pruning
   round.
 - A keyboard-only run-through of the main tasks before each release.

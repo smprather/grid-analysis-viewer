@@ -20,18 +20,18 @@ Default size **1600 × 980 px**; usable down to **1280 × 800 px**; HiDPI-aware 
 +---------------------------------------------------------------------------------------------------------------+
 | IN SELECTION 318 | FAILING 142 (612 in filter) | WORST 1.40× +2.62 % | AT RISK 41 | PEAK 9.1 % | NA 0         | 40
 +------------------------+-------------------------------------------------------+------------------------------+
-| TRIAGE | VIEWS       ◂ | MAP [Signoff|Ramp|Bands] [Fit] [Nets ▾] [Layers ▾] [⤢]| INSPECTOR          ‹ › ⤢ ◂   |
-| VERDICT ▲ FAIL 655     |                                           ┌ M4        | PINNED · Worst #1 · H1     ✕ |
-|          EFF PWR GND   |                                           │ V3        | …/u_clk_spine/u_clk_buf_14   |
-|  WIN     655  —   0    |                                          ┌◆ M3        | ▲ FAIL 9.12 % +2.62  1.40×   |
-|  ELAPSE    —  —   —    |               map canvas                 ● V2         | WHY (percentile in net)      |
-| RULES  project · 6     |               926 × 747 px               └◆ M2        |  Reff 142.8 Ω   P97 ███████  |
-|  clk_tree  6.5 %  612  |                                           │ V1        |  Psw  0.221 mW  P99 ████████ |
-|  default   8.0 %   43  | +--------+                  +---------+  └ M1         | WHERE THE DROP GOES …        |
-| HOTSPOTS 9     [ / ]   | | legend |    ├─100 µm─┤    | minimap |   strip       +------------------------------+
-| ›H1 412 regional ▇▇▇   | +--------+                  +---------+               | DISTRIBUTION x[%|×limit] ⚙ ⤢ |
-|  H2 198 cluster  ▇▇    |                                                       |  ▁▂▅█▇▅▃▂▁    ┊       ▁      |
-|  H3   1 isolated ▇     |                                                       |  [ pass ====== ┊ == fail ]   |
+| TRIAGE | VIEWS       ◂ | MAP [Signoff|Ramp|Bands] [Fit] [Nets ▾] │ LAYERS   ⤢  | INSPECTOR          ‹ › ⤢ ◂   |
+| VERDICT ▲ FAIL 655     |                                         │ [x] M4      | PINNED · Worst #1 · H1     ✕ |
+|          EFF PWR GND   |                                         │ [ ] V3      | …/u_clk_spine/u_clk_buf_14   |
+|  WIN     655  —   0    |                                         │ ┌◆ M3       | ▲ FAIL 9.12 % +2.62  1.40×   |
+|  ELAPSE    —  —   —    |               map canvas                │ ●  V2       | WHY (percentile in net)      |
+| RULES  project · 6     |              926 × 747 px               │ └◆ M2       |  Reff 142.8 Ω   P97 ███████  |
+|  clk_tree  6.5 %  612  |                                         │ [ ] V1      |  Psw  0.221 mW  P99 ████████ |
+|  default   8.0 %   43  | +--------+                   +---------+│ [x] M1      | WHERE THE DROP GOES …        |
+| HOTSPOTS 9     [ / ]   | | legend |    ├─100 µm ─┤    | minimap |│             +------------------------------+
+| ›H1 412 regional ▇▇▇   | +--------+                   +---------+│             | DISTRIBUTION x[%|×limit] ⚙ ⤢ |
+|  H2 198 cluster  ▇▇    |                                         │             |  ▁▂▅█▇▅▃▂▁    ┊       ▁      |
+|  H3   1 isolated ▇     |                                         │             |  [ pass ====== ┊ == fail ]   |
 +------------------------+-------------------------------------------------------+------------------------------+
 | Instances 1,842 | Hotspots 9 | Cells 412 | Rules 6 | Supplies 4 | Switches 1,248 | Pads 64 | …   [⌃]          | 30
 +---------------------------------------------------------------------------------------------------------------+
@@ -47,7 +47,7 @@ Default size **1600 × 980 px**; usable down to **1280 × 800 px**; HiDPI-aware 
 | Scope bar | 34 px | FILTER and SELECT ([4.2](04-filtering-selection-and-kpis.md#scope-bar)) |
 | KPI strip | 40 px | scope-labelled figures ([4.6](04-filtering-selection-and-kpis.md#kpi-strip)) |
 | Navigator | 280 px, or a 40 px rail | the triage loop ([7.1](07-navigator-inspector-and-tables.md#navigator)) |
-| Map | the rest | canvas with legend, minimap, scale bar and layer strip drawn over it ([5.1](05-map-power-grid-and-layers.md#anatomy)) |
+| Map | the rest | canvas with legend, minimap and scale bar drawn over it; the Layers sidebar docks beside the map ([5.1](05-map-power-grid-and-layers.md#anatomy), [5.7](05-map-power-grid-and-layers.md#layers)) |
 | Right column | 380 px (340 below 1440 px wide), or a 40 px rail | Inspector on top (flexible height), Distribution below (260 px, collapsible) |
 | Tables | 30 px strip; opens to its last height (220 px by default) | [7.4](07-navigator-inspector-and-tables.md#tables) |
 | Status bar | 24 px | [2.4](#status-bar) |
@@ -64,9 +64,10 @@ Measured map-canvas sizes (Tables collapsed):
 | 1600 × 980 | **926 × 747 (44%)** | ≈ 1,166 × 747 | ≈ 1,506 × 747 |
 | 1920 × 1080 | 1,246 × 785 (50%) | ≈ 1,486 × 785 | ≈ 1,826 × 785 |
 
-A conventional 244 px layers drawer would take that much width away while tracing (682 px left at
-1600 wide). The layer strip is drawn over the canvas edge and takes none. The rail columns are
-computed with the same formula as the measured ones.
+The layer controls are the one surface the map lends width to: the Layers sidebar
+([5.7](05-map-power-grid-and-layers.md#layers)) docks beside the map, about 230 px while open and
+closed by default, so the measured map sizes above hold. The rail columns are computed with the
+same formula as the measured ones.
 
 ### Collapse and maximize
 
@@ -120,8 +121,10 @@ Measured minimum width about 1,060 px, so the header fits at 1280 with room left
 - **Rules chip:** the rule set's source and size (`Rules: project (6)`); opens the Rules dialog
   (`T`). In WHAT-IF it shows the `WHAT-IF · 2 changes` badge.
 - **Verdict chip:** the design verdict ([3.8](03-data-model-and-signoff-rules.md#verdict)),
-  always visible and never scoped. Its popover breaks the verdict down by quantity and by supply,
-  and lists what wasn't evaluated and what's unknown.
+  always visible and never scoped — or, when the evidence is incomplete or the session is
+  report-only, the **report check**, named as a check and never PASS-styled. Its popover breaks the
+  result down by quantity and by supply, and lists what wasn't evaluated, what's unknown, and what
+  is missing.
 - **Command palette** (`Ctrl+K`): [8.3](08-interaction-and-state.md#palette).
 - **Undo / Redo** as icons whose tooltips name the action (`Undo: Keep selection`); **Help** (`?`,
   `F1`) opens the keyboard and mouse reference.
@@ -174,9 +177,9 @@ learn their keys.
 | **File** | Open run… · Recent runs ▸ · Input files… (`Ctrl+I`) · Open session… (`Ctrl+O`) · Save session (`Ctrl+S`) · Save session as… (`Ctrl+Shift+S`) · Recent sessions ▸ · Export ▸ (current table, screenshot, report) · Preferences… (`Ctrl+,`) · Quit (`Ctrl+Q`) |
 | **Edit** | Undo (`Ctrl+Z`) · Redo (`Ctrl+Shift+Z`) · History… · Copy · Copy view reference (`Ctrl+Shift+C`) · Find… (`Ctrl+F`) · Command palette… (`Ctrl+K`) |
 | **Select** | Failing (`Ctrl+Shift+F`) · At risk · By query… (`/`) · Keep (`K`) · Exclude (`X`) · Clear selection (`Ctrl+D`) · Clear filters (`Ctrl+Backspace`) · Sets ▸ · Selection in context / only (`O`) |
-| **View** | Fit (`F`) · Zoom to pinned (`Z`) · Zoom to selection (`Shift+Z`) · Back / Forward (`Alt+←` / `Alt+→`) · Panels ▸ · Maximize ▸ (`Ctrl+1`…`4`, `Ctrl+0`) · Readout unit (`U`) · Minimap · Scale bar · Layer strip (`L`) |
+| **View** | Fit (`F`) · Zoom to pinned (`Z`) · Zoom to selection (`Shift+Z`) · Back / Forward (`Alt+←` / `Alt+→`) · Panels ▸ · Maximize ▸ (`Ctrl+1`…`4`, `Ctrl+0`) · Readout unit (`U`) · Minimap · Scale bar · Layers sidebar (`L`) |
 | **Analysis** | Quantity ▸ (`1` `2` `E` `P` `G`) · Family ▸ · Rules… (`T`) · Supplies… · Colour mode ▸ · Colours… · Hotspot settings… |
-| **Map** | Nets… · Layers… · Overlays ▸ (Worst markers `W`, Hotspots `H`, …) · Next / previous hotspot (`]` / `[`) · Next / previous worst (`N` / `Shift+N`) · Measure (`M`) · Peek (hold `A`; latch `Shift+A`) · Bracket up / down (`PgUp` / `PgDn`) · Power-grid colours ▸ (by net, by layer) |
+| **Map** | Nets… · Overlays ▸ (Worst markers `W`, Hotspots `H`, …) · Next / previous hotspot (`]` / `[`) · Next / previous worst (`N` / `Shift+N`) · Measure (`M`) · Peek (hold `A`; latch `Shift+A`) · Bracket up / down (`PgUp` / `PgDn`) · Power-grid colours ▸ (by net, by layer) |
 | **Help** | Keyboard and mouse (`F1`, `?`) · Glossary · Diagnostics ▸ (performance profile, copy diagnostic info) · About (version, build, Qt version) |
 
 ---
@@ -209,8 +212,11 @@ Session  core_tile_top · run dynamic_vec · started 09:12                      
 - **The run, the DEF and the LEFs are required and load together.** When the run's logs record the
   DEF and LEF files
   the analysis read, those paths are pre-filled and flagged if the files changed since.
-- **The DEF always yields instances and power-grid shapes**, read in parallel. There is no separate
-  power-grid load.
+- **Atomic publication.** A load replaces the current run only when it passes all the checks; a
+  failed or cancelled load leaves the session exactly as it was.
+- **The DEF always yields instances and power-grid shapes** in one atomic load. There is no
+  separate power-grid load. A voltage report can also be opened alone, as a **report-only**
+  session ([3.1](03-data-model-and-signoff-rules.md#report-only)).
 - **PARSED** shows what each file contributed; **CHECK** shows the load checks
   ([3.1](03-data-model-and-signoff-rules.md#session)); **CONSISTENCY** lists cross-file results.
 - **Locking:** a loaded file can't be replaced in the session, so no silent cross-file skew is
@@ -220,8 +226,9 @@ Session  core_tile_top · run dynamic_vec · started 09:12                      
 - **Restart with run only…** keeps the parsed run in memory and resets the other slots, so picking
   the wrong DEF doesn't cost a full re-parse of a multi-million-instance run.
 - **Progress:** loading shows named stages (read, parse, index, first render) with elapsed time and
-  an estimate. The DEF's instances and its PG shapes are read in parallel, each with its own
-  progress. **Cancel** is always available, and the UI stays usable while collateral loads.
+  an estimate. Reading the DEF's instances and its PG shapes in one pass or in two concurrent
+  reads is an implementation option; both belong to one staged load. **Cancel** is always
+  available, and the UI stays usable while collateral loads.
 
 ---
 
@@ -242,9 +249,9 @@ Controls are placed by how often they change:
 
 | How often | Examples | Where |
 |---|---|---|
-| Constantly | the map, hover readouts, layer visibility and the bracket | on the canvas: legend, minimap, scale bar, layer strip |
+| Constantly | the map, hover readouts, layer visibility and the bracket | on the canvas: legend, minimap, scale bar; the Layers sidebar while tracing |
 | Often | quantity and window, net selection, the pinned object, the triage list | header selector, Nets popover, Inspector, Navigator |
-| Sometimes | overlays, heatmap opacity, grid geometry classes, colour mode and range, histogram settings, tables | Layers popover, colour popover, histogram `⚙`, the tables strip |
+| Sometimes | colour mode and range, histogram settings, tables | colour popover, histogram `⚙`, the tables strip |
 | Rarely | everything in the dialogs below | dialogs and windows, out of the main window |
 
 | Dialog or window | Holds |

@@ -42,9 +42,9 @@ a text field.
 | `Z` · `Shift+Z` | outside text | Zoom to pinned · Zoom to selection |
 | `W` · `H` | outside text | Worst markers · Hotspots overlay |
 | `M` | outside text | Measure |
-| `L` | outside text | Layer strip |
+| `L` | outside text | Layers sidebar |
 | hold `A` · `Shift+A` | outside text | Peek (hide the heatmap while held) · latch |
-| `PgUp` · `PgDn` | map or layer strip | Move the layer bracket up / down one metal |
+| `PgUp` · `PgDn` | map or the Layers sidebar | Move the layer bracket up / down one metal |
 | arrows · `+` `=` / `-` | map | Pan by 10% of the view · Zoom about the view centre |
 | `Delete` | map | Delete the active SELECT box |
 | `Esc` | everywhere | the cascade below |
@@ -64,6 +64,12 @@ modifiers.
 
 No mouse gesture anywhere uses `Alt`: many Linux window managers take Alt+drag to move windows.
 Drags start after the platform drag distance (10 logical px by default).
+
+These tables are the design, not defaults. An implementation may add supplementary bindings where
+they don't conflict, but it must never re-purpose a required gesture. Known conflict surfaces to
+reconcile: box zoom is `Ctrl`+drag (right-drag is not a map gesture; right-click opens the context
+menu), the subtract box is `Ctrl+Shift`+drag (not `Ctrl`+drag), and the map wheel is zoom only —
+axis panning is not a wheel gesture.
 
 ### Map
 
@@ -91,10 +97,10 @@ Drags start after the platform drag distance (10 logical px by default).
 | Ramp bar: drag a handle · `Shift` + drag | move that end of the range · without snapping |
 | Ramp bar: drag between the handles · wheel · double-click | slide the range · zoom the range · automatic range |
 
-### Layer strip and lists
+### The Layers sidebar and lists
 
-Click a row to toggle it; drag down the checkboxes to paint a range; drag the bracket's handles
-([5.8](05-map-power-grid-and-layers.md#bracket)); `S` on hover solos a row.
+Click a row's checkbox to toggle it; drag down the checkboxes to paint a range; drag the bracket's
+handles ([5.8](05-map-power-grid-and-layers.md#bracket)); `S` on hover solos a row.
 
 ### Numeric fields
 
@@ -118,7 +124,7 @@ sets. Typing `clk_buf_14` and `Enter` pins and zooms to it.
 
 Anything expected to take more than about 300 ms shows determinate progress with named stages,
 elapsed time and an estimate, offers **Cancel**, and leaves the rest of the UI usable. That covers
-loading (with the DEF's instances and PG shapes read in parallel), hotspot clustering, regex
+loading (with the DEF's instances and PG shapes in one staged load), hotspot clustering, regex
 filters over tens of millions of names, and full-table sorts. Progress is shown in the window,
 never only on stdout.
 
@@ -153,7 +159,7 @@ Undo works on snapshots of the analytical state, and it is trustworthy enough to
 | | Session (`*.gav.json`) | Preferences (`~/.config/grid-analysis-viewer/prefs.json`) |
 |---|---|---|
 | Purpose | reproduce a view for a colleague, or resume a review tomorrow | personal ergonomics across all runs |
-| Contents | the run list (one run today) with a **fingerprint per input file**; quantity and family; the heat net selection; rules source, hash and WHAT-IF diff; FILTER, SELECT and Sets; the pinned object (any type); **camera**; overlay, grid-net and layer visibility and the bracket position; colour specification; histogram settings; the current table tab; the app version | everything in the Preferences dialog ([2.8](02-workspace-layout-and-top-chrome.md#modals)) |
+| Contents | the run list (one run today) with a **fingerprint per input file**; quantity and family; the heat net selection; rules source, hash and WHAT-IF diff; FILTER, SELECT and Sets; the pinned object (any type); **camera**; overlay, grid-net and layer visibility, the bracket endpoints and the hidden layers — all saved by layer name; colour specification; histogram settings; the current table tab; the app version | everything in the Preferences dialog ([2.8](02-workspace-layout-and-top-chrome.md#modals)) |
 | Never | personal ergonomics | anything that changes a verdict or a count |
 
 - **Fingerprints** record each input's path, size, modification time and a content hash (of the
@@ -225,3 +231,5 @@ forwarding, where every full-canvas repaint crosses the network and subtle gradi
 | Switched nets but no switch report | the *ideal switches* warning ([3.2](03-data-model-and-signoff-rules.md#power-states)); the Switches table and *Where the drop goes* are disabled with a reason |
 | Static run | no window dimension; no waveforms |
 | A supply net without a nominal | its arcs are NA (`no nominal`) and the net is named in an error |
+| Report-only (no DEF/LEF) | the map and geometry panels are unavailable with a reason; the header shows the report check, never a design verdict ([3.8](03-data-model-and-signoff-rules.md#verdict)) |
+| Incomplete evidence | the verdict says INCOMPLETE and names what is missing; the report check stays available ([3.8](03-data-model-and-signoff-rules.md#verdict)) |

@@ -29,14 +29,14 @@ assertions of [1.6](#assertions).
 | `die_boundary` | `#5A6170` | the die rectangle (3.02:1 against the canvas) |
 | `map_context` | `#343A45` | instances outside F (1.64:1 against the canvas) |
 | `off_fill` | `#2A2F38` | domains that are off in this run, with an `OFF` label and the domain outline |
-| `legend_bg` | `rgba(5, 8, 12, 204)` | translucent plate under canvas overlays (legend, minimap, layer strip) |
+| `legend_bg` | `rgba(5, 8, 12, 204)` | translucent plate under canvas overlays (legend and minimap) |
 
 ### Text
 
 | Token | Value | Contrast on `bg_panel` | Use |
 |---|---|---:|---|
 | `text_primary` | `#E6E8EC` | 13.61:1 | values, names, labels |
-| `text_secondary` | `#A3A9B5` | 7.08:1 | section headers, form keys, units, headroom values, dimmed rows, hidden-layer rows (with an eye-off icon) |
+| `text_secondary` | `#A3A9B5` | 7.08:1 | section headers, form keys, units, headroom values, dimmed rows, hidden-layer rows (an empty checkbox) |
 | `text_disabled` | `#666D7A` | 3.21:1 | disabled controls only |
 
 ### Status and semantics
@@ -142,7 +142,7 @@ Everything snaps to a **4 px** unit. Splitter handles are 1 px in `border`.
 | Tables tab strip | 30 px |
 | Status bar | 24 px |
 | Collapsed side column | 40 px wide |
-| Layer strip | about 44 px wide, drawn over the canvas |
+| Layers sidebar | about 230 px wide, or a 40 px rail when collapsed; docked, never over the canvas |
 
 Control hit areas are at least 20 × 20 px.
 
@@ -163,7 +163,6 @@ a minimal X11 host.
 | `Close` | close or remove. Always painted, never the text `×`, which means "times" in severities. |
 | `Chevron` | dropdowns and the filter funnel |
 | `Copy`, `Help`, `Maximize` / `Restore`, `Collapse` | as named |
-| `EyeOff` | a hidden layer or net |
 | `Pin` | the pinned object |
 | `Switch` | a power switch on the map and in lists |
 | `Warn` (circle with `!`) | warnings and messages. Its shape differs from Fail because the two colours are close for some viewers. |
