@@ -322,8 +322,8 @@ def test_grab_partial(tmp_path, api):
         api.grab(kind="weird")
 
 
-def test_list_and_clear_grabs(api):
-    api.grab(kind="full")
+def test_list_and_clear_grabs(api, tmp_path):
+    api.grab(kind="full", grab_dir=tmp_path)
     assert len(api.grab.list_grabs()) >= 1
     count = api.grab.clear_grabs()
     assert count >= 1

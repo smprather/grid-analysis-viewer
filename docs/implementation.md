@@ -51,19 +51,17 @@ conformance fixtures ([11.4.1](../spec/11-synthetic-data.md#fixtures)).
 
 ## How to run
 
-Tests need PyQt6, pyarrow, pytest and pytest-qt (the `dev` dependency group of `pyproject.toml`).
-In a venv with those installed:
+`uv sync` creates `.venv` from `uv.lock`, with the project installed editable and the `dev`
+dependency group (pytest, pytest-qt). Then:
 
 ```
-QT_QPA_PLATFORM=offscreen PYTHONPATH=src python3 -m pytest tests/ -q
+QT_QPA_PLATFORM=offscreen uv run pytest tests/ -q
+uv run grid-analysis-viewer [--run] <run-bundle-dir>
 ```
 
 The offscreen platform is required because there is no display in CI/headless environments. The
 smoke test (`tests/test_smoke_gui.py`) loads a synthetic run bundle and renders the main window.
-
-The CLI entry point (`pyproject.toml [project.scripts]`) is
-`grid-analysis-viewer = grid_analysis_viewer.cli:main`; invoke with
-`grid-analysis-viewer [--run] <run-bundle-dir>`.
+Tests write only under pytest's temporary directories, never into the working tree.
 
 ## Checks before every commit
 
@@ -71,7 +69,7 @@ The CLI entry point (`pyproject.toml [project.scripts]`) is
 python3 scripts/check_neutral_terms.py
 python3 scripts/check_links.py
 python3 spec/tools/check_tokens.py
-QT_QPA_PLATFORM=offscreen PYTHONPATH=src python3 -m pytest tests/ -q
+QT_QPA_PLATFORM=offscreen uv run pytest tests/ -q
 ```
 
 Each must exit 0. The first scans the whole repository; the second checks every relative link and
