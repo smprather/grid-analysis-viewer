@@ -48,9 +48,11 @@ HASHES = {
     "98abd394c57a29a266cf",
     "e39d72e8ff2ba8553f23",
     "4176d615a4c3f803fa29",
+    "13f0c83a47262f0bfda0",
     "2b519a5b03fba72b3a79",
     "b47f2a0310a7a54af7ca",
     "72c891434da1f20d81f9",
+    "19f625a0ed9a97ad0b0b",
     "62b0547c8043854f3f53",
     "30217510c39c5912236c",
     "055d08968de3bc5edebd",
@@ -65,6 +67,7 @@ HASHES = {
     "5e652e13f8a25f986bae",
     "5bbe44657d4e7c3f76fa",
     "8270c784e1182d7078cb",
+    "e85ff9a3f1dfd122a621",
     "8453e18eac0ff8384fbb",
     "680ba56edec70848a25d",
     "af321941e07d0eaf54f4",
@@ -74,6 +77,7 @@ HASHES = {
     "ae6c90086bea71f66240",
     "fe0f41acc428ebb9346f",
     "760926855d6bcb1327a8",
+    "12447f18ce57b424cde7",
 }
 # END HASHES
 

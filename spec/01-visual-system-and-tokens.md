@@ -29,14 +29,14 @@ assertions of [1.6](#assertions).
 | `die_boundary` | `#5A6170` | the die rectangle (3.02:1 against the canvas) |
 | `map_context` | `#343A45` | instances outside F (1.64:1 against the canvas) |
 | `off_fill` | `#2A2F38` | domains that are off in this run, with an `OFF` label and the domain outline |
-| `legend_bg` | `rgba(5, 8, 12, 204)` | translucent plate under canvas overlays (legend and minimap) |
+| `legend_bg` | `rgba(5, 8, 12, 204)` | translucent plate under canvas overlays (legend, minimap, layer strip) |
 
 ### Text
 
 | Token | Value | Contrast on `bg_panel` | Use |
 |---|---|---:|---|
 | `text_primary` | `#E6E8EC` | 13.61:1 | values, names, labels |
-| `text_secondary` | `#A3A9B5` | 7.08:1 | section headers, form keys, units, headroom values, dimmed rows, hidden-layer rows (an empty checkbox) |
+| `text_secondary` | `#A3A9B5` | 7.08:1 | section headers, form keys, units, headroom values, dimmed rows, hidden-layer rows (with an eye-off icon) |
 | `text_disabled` | `#666D7A` | 3.21:1 | disabled controls only |
 
 ### Status and semantics
@@ -54,7 +54,7 @@ an icon and a word.
 | `warn` | `#E0A03A` | warnings, always with the Warn icon and text, never colour alone. It is only 9.1 ΔE from `fail` under some simulations, so the icon shape carries the difference. |
 | `na` | `#9AA1AE` | missing values, NA badges and the NA map hatch (6.43:1 on `bg_panel`, 4.76:1 on a selected row) |
 | `limit_mark` | `#E6E8EC`, dashed | limit lines and ticks. Neutral: at least 22 ΔE from every warm token under every vision type |
-| `accent` | `#4CC2FF` | selection, pinned crosshair, active cells and rows. A UI-state colour, kept apart from `ok` by use rather than by colour (4.1 ΔE under some simulations). |
+| `accent` | `#4CC2FF` | selection, the pinned object (its crosshair and its LRP trace), active cells and rows. A UI-state colour, kept apart from `ok` by use rather than by colour (4.1 ΔE under some simulations). |
 | `accent_bg` | `#12384D` | selected rows, active SELECT chips, active segments |
 
 <a id="signoff-ramps"></a>
@@ -120,11 +120,25 @@ user-editable in the Power-grid appearance dialog.
   for headroom (in `text_secondary`).
 - **Grouping:** counts use thousands separators (`3,867,571`); large counts may abbreviate in tight
   slots (`3.87 M`), with the full figure in the tooltip.
-- **Precision:** % to 2 decimals; severity to 2 decimals with `×`; mV labels to 1 decimal; µm to 1–3
-  decimals by zoom. A failing value never rounds to its limit
-  ([3.5](03-data-model-and-signoff-rules.md#evaluation)).
-- **Formats are chosen by unit**: fixed for % and mV, engineering notation for wide-range families
-  (Ω, mA, mW). Preferences can override.
+- **Precision is fixed by unit**, so a column never changes its number of decimals:
+
+  | Unit | Decimals | Example |
+  |---|---:|---|
+  | % of nominal (values, limits, over-limit, statistics) | 2 | `9.12 %`, `+2.62 %` |
+  | severity | 2, with `×` | `1.40×` |
+  | mV labels | 1 | `68.4 mV` |
+  | V (nominals) | 3 | `0.750 V` |
+  | Ω | 2 | `76.68 Ω` |
+  | mW | 3 | `0.418 mW` |
+  | mA | 2 | `3.02 mA` |
+  | W/mm² | 2 | `2.41 W/mm²` |
+  | µm | 1–3 by zoom; 3 for coordinates and sizes in the Inspector and tables; 0 for distances to pads | `214.600, 517.800 µm`, `169 µm away` |
+  | trace tables: %, mV and Ω | 3 | `0.371 %`, `2.783 mV`, `16.000 Ω` |
+
+  Percentile ranks print as `P0`…`P99` or `MAX` ([3.7](03-data-model-and-signoff-rules.md#worst)).
+  A failing value never rounds to its limit ([3.5](03-data-model-and-signoff-rules.md#evaluation)).
+  Preferences can switch every non-IR unit to scientific or engineering notation.
+- Custom results show their declared unit with 3 significant digits.
 
 ---
 
@@ -142,7 +156,7 @@ Everything snaps to a **4 px** unit. Splitter handles are 1 px in `border`.
 | Tables tab strip | 30 px |
 | Status bar | 24 px |
 | Collapsed side column | 40 px wide |
-| Layers sidebar | about 230 px wide, or a 40 px rail when collapsed; docked, never over the canvas |
+| Layer strip | about 44 px wide, drawn over the canvas |
 
 Control hit areas are at least 20 × 20 px.
 
@@ -163,6 +177,7 @@ a minimal X11 host.
 | `Close` | close or remove. Always painted, never the text `×`, which means "times" in severities. |
 | `Chevron` | dropdowns and the filter funnel |
 | `Copy`, `Help`, `Maximize` / `Restore`, `Collapse` | as named |
+| `EyeOff` | a hidden layer or net |
 | `Pin` | the pinned object |
 | `Switch` | a power switch on the map and in lists |
 | `Warn` (circle with `!`) | warnings and messages. Its shape differs from Fail because the two colours are close for some viewers. |

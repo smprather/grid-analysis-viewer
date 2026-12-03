@@ -1,96 +1,149 @@
 # 3. Data Model, Supplies and Signoff Rules
 
 This chapter defines what the viewer measures and what it claims. Every panel in chapters 4–8
-computes from these definitions; none of them redefines a term. Examples use the golden runs
+computes from these definitions; none of them redefines a term. The file formats that carry this
+data are in [chapter 10](10-run-bundle-and-file-formats.md). Examples use the golden runs
 ([3.9](#golden-runs)).
 
 ---
 
 <a id="session"></a>
-## 3.1 A session is one analysis run
+## 3.1 A session is one analysis run with many results
 
-- A session holds **exactly one analysis run**. Runs are single-scenario, so a session has one set
-  of nominal voltages, one supply topology and one set of results.
+- A session holds **exactly one analysis run**. A run is one execution of the analysis tool's
+  script, for one scenario. It has one set of nominal voltages, one supply topology and one design.
+- One run usually produces **several results**: static IR drop, dynamic IR drop, effective
+  resistance, least-resistance paths, power and more. The run lists them in a **result catalog**
+  ([3.1.1](#results)), and the viewer can show any of them by selection, one at a time, on the
+  same canvas.
 - Loading a second run (comparison, delta display, correlation plots) is a later feature
-  ([9.1](09-roadmap-and-future.md#multi-run)). The data model is built for it now:
-  - every value is keyed by **(run, arc)**, and a session holds a list of runs that today has one
-    entry;
-  - nominals, supply topology and analysis type belong to a run, never to the session;
-  - an arc's identity (instance path + power pin) is stable across runs, and an arc that exists in
+  ([9.2](09-roadmap-and-future.md#multi-run)). The data model is built for it now:
+  - every value is keyed by **(run, result, item)**, where an item is an arc, an instance or a tile,
+    and a session holds a list of runs that today has one entry;
+  - nominals, supply topology and the result catalog belong to a run, never to the session;
+  - an arc's identity (instance name + power pin) is stable across runs, and an arc that exists in
     only one run can be represented;
-  - the session file stores the run list with a fingerprint per run
+  - the session file stores the run list with a fingerprint per input file
     ([8.6](08-interaction-and-state.md#sessions)).
 
-### What the viewer reads from the run directory
+### How a run reaches the viewer
 
-| Source | Provides |
+The viewer reads a run through a **run source**. This specification defines one run source, the
+**run bundle**: a directory with a manifest and tables in standard formats
+([10.1](10-run-bundle-and-file-formats.md#run-sources)). Another run source, for example one that
+reads an analysis tool's own output, can be added outside this repository. It must deliver the same
+logical content and pass the same load checks. The rest of this specification doesn't depend on
+which run source was used.
+
+A run provides:
+
+| Content | Holds |
 |---|---|
-| Instance voltage reports | per-arc power-pin drop and ground-pin bounce, per window |
-| Log files | nominal voltage of each supply net; the supply topology tree (always-on → switched); the nets the run analyzed; the analysis type (static or dynamic) |
-| Effective-resistance and least-resistance-path (LRP) reports | Reff per arc; LRP resistance and the feeding pad |
-| Power and current reports | per-instance power (internal, switching, leakage) and activity, from a logical power analysis (netlist, activity and parasitic loads; no placement); power-group current waveforms |
-| Voltage-source (pad) reports | location, net and current of each pad |
-| Switch report, when present | per-switch input and output voltage, current and state |
+| Run identity | design name, run name, creation time, producer |
+| Supplies | every supply net with its kind, nominal voltage (and where it came from), switched parent, power state and domain region ([3.2](#supplies)) |
+| Instances and masters | instance names and masters; per master, cell classes, attributes and the role of each power pin |
+| Arcs | every (instance, power pin) pair with its power net and ground pin ([3.3](#arcs)) |
+| Result catalog | the results and their values ([3.1.1](#results)) |
+| Pads | location, net, layer and current of each voltage source |
+| Switches, when present | per power switch: nets, state, voltage across it, drop at its input, current; and which switches feed which arcs |
+| LRP traces, when present | the resistor-by-resistor least-resistance paths of some pins ([3.10](#traces)) |
+| Power groups and waveforms, when present | power per group and current over time |
+| Grid statistics, when present | per net and layer: nodes, resistors, current sources, pads, worst drop |
 
-### Collateral
+### Design files
 
-| Input | | Enables |
-|---|---|---|
-| DEF | required | instances and their placement, die area, and the power-grid (PG-net) shapes. Instances and PG shapes are **always read together, atomically**; there is no separate "load power grid" step. |
-| LEF and tech LEF | required | layer stack (the browsable one is defined in [5.7](05-map-power-grid-and-layers.md#layers)), routing directions, via geometry |
-| Liberty | optional | cell classes (clock, sequential, macro, switch, retention, isolation, level shifter, always-on) and supply-pin roles, for filters and rules |
-| Timing windows | optional | *not yet specified* ([open questions](README.md#open-questions)) |
-| Auxiliary data | optional | *not yet specified* |
+| Input | Provides |
+|---|---|
+| DEF | instances and their placement, die area, and the power-grid (PG-net) shapes and vias. Instances and PG shapes are **always read together, in parallel**; there is no separate "load power grid" step. |
+| LEF and tech LEF | layer stack and order, routing directions, sheet and via resistances, via geometry, cell sizes and pin shapes |
 
-The run, the DEF and the LEFs are always present, and they load together when a session starts. When
-the run's logs record which DEF and LEF files the analysis read, those paths are pre-filled, and a
-file that changed since the run is flagged. A loaded file can't be replaced during a session;
-Liberty, timing windows and auxiliary data can be unloaded
-([2.6](02-workspace-layout-and-top-chrome.md#input-files)).
+The run, the DEF and the LEFs are always present, and they load together when a session starts.
+The run names the DEF and LEF files it was analyzed with, so their paths are pre-filled; a file that
+changed after the run was created is flagged. A loaded file can't be replaced during a session
+([2.6](02-workspace-layout-and-top-chrome.md#input-files)). The subset of DEF and LEF that the viewer
+reads is in [10.5](10-run-bundle-and-file-formats.md#def-lef).
 
-<a id="report-only"></a>
-### Report-only sessions
+<a id="results"></a>
+### 3.1.1 The result catalog
 
-A voltage report can also be opened **alone**, without the DEF and the LEFs. The session is then
-**report-only**: the map and every geometry panel are unavailable with a reason, and the header
-shows the **report check** rather than a design verdict ([3.8](#verdict)). Report-only is for
-inspecting and processing the report — including in batch — never for claiming a full run.
+Each result has an **id**, a **kind**, a **label** shown in the UI, a **carrier** (what its values
+are attached to) and its values. A run may hold several results of the same kind (for example two
+dynamic analyses with different stimulus); they are told apart by label. Where the viewer needs
+"the" result of a kind (the Inspector's *Why* section, hotspot measures), it uses the first one in
+catalog order.
+
+| Kind | Carrier | Quantities | Unit of record | Shown as |
+|---|---|---|---|---|
+| `ir_dynamic` | arc | window × metric: `WIN·EFF`, `WIN·PWR`, `WIN·GND`, `ELAPSE·EFF`, … | % of nominal | % (mV) |
+| `ir_static` | arc | metric: `EFF`, `PWR`, `GND` | % of nominal | % (mV) |
+| `reff` (effective resistance) | arc | `PWR` (power pin), `GND` (ground pin), `EFF` = `PWR + GND` (the loop) | Ω | Ω |
+| `lrp` (least-resistance path resistance) | arc | `PWR`, `GND`, `EFF` = `PWR + GND`; each pin also names the pad its path reaches | Ω | Ω |
+| `power` | instance | `total`, `internal`, `switching`, `leakage`; optionally frequency and toggle rate | W | mW |
+| `current` | arc | `peak`, `average` | A | mA |
+| `power_density` | tile | `total` | W/mm² | W/mm² |
+| `custom` | arc, instance or tile | as declared by the run | as declared | as declared |
+
+**The signoff result.** Exactly one IR result carries the rules and the design verdict: the one the
+run marks as signoff, or else the first `ir_dynamic` result, or else the first `ir_static` result.
+Every other result is a **display result**: it can be viewed, coloured, filtered and selected on,
+but it has no rules, no verdict and no Signoff colour mode. A run with no IR result has no verdict;
+the header says `NO VERDICT · display only` ([3.8](#verdict)).
+
+**Carriers.**
+
+- **Arc** results have one value per arc and per quantity. A view picks one arc per instance
+  ([3.6](#views)).
+- **Instance** results have one value per instance. The net selection ([5.6](05-map-power-grid-and-layers.md#nets))
+  keeps an instance when any of its arcs is on a selected net.
+- **Tile** results have one value per tile of a regular grid over the die (origin, tile size and
+  tile count are in the run). They describe area, not instances:
+  - the map draws tiles, not instances, in the heatmap layer;
+  - statistics and the histogram count tiles;
+  - FILTER, SELECT and the net selection don't change which tiles are drawn or counted. The scope
+    bar says so (`tile result · filters don't apply`);
+  - in FILTER and SELECT, an instance takes the value of the tile that contains its centre, so
+    `Power density ≥ 2.0 W/mm²` selects the instances in those tiles.
 
 ### Checks on load
 
-Validation runs whenever the run or a collateral file loads. Results appear in the Input Files
+Validation runs whenever the run or a design file loads. Results appear in the Input Files
 dialog and the message log, and are recorded in the session.
 
 | Check | Catches | Severity |
 |---|---|---|
+| The run is readable and of a supported format version | wrong directory, newer producer | **Stop** |
 | Exactly one ground net in the run | switched grounds, analog-style blocks | **Stop**, naming the ground nets found |
-| Every supply net has a nominal, or inherits one through the topology tree | incomplete logs | Error; affected arcs are NA (`no nominal`) |
-| The topology tree parses, and every switched net has a parent | malformed or truncated log | Error |
-| Instance names: reports ↔ DEF `COMPONENTS` match rate | different netlist or ECO iteration | Error below 99%; refuse below 90% unless overridden |
+| Every power net has a nominal, or inherits one through the topology tree | incomplete supply data | Error; affected arcs are NA (`no nominal`) |
+| Every switched net has an always-on parent, and the tree has no cycles | malformed topology | Error |
+| At most one result is marked signoff, and it is an IR result | malformed catalog | Error; the first rule of [3.1.1](#results) applies |
+| Every result's values reference existing arcs, instances or tiles; tiles lie inside the die | truncated or mismatched tables | Error |
+| Instance names: run ↔ DEF `COMPONENTS` match rate | different netlist or ECO iteration | Error below 99%; refuse below 90% unless overridden |
 | Design name: DEF `DESIGN` vs the run | wrong block | Error |
-| Placement: report bbox vs DEF location (sampled) | re-placed design | Warning with the % moved |
+| Placement, when the run carries instance centres: run vs DEF (sampled) | re-placed design | Warning with the % moved |
 | Die area vs instance envelope | wrong floorplan or units | Error |
+| Masters: every master in the run has a LEF macro, and every arc's pins are power or ground pins of it | wrong LEF | Error, with the % affected |
 | PG nets: DEF `SPECIALNETS` vs the run's supply nets | wrong power intent | Warning |
-| Layers and units: DEF vs LEF | wrong tech LEF | Error |
-| Timestamps: DEF newer than the run | results may predate this DEF | Warning |
-| Liberty coverage of cell masters | partial libraries | Info, with the % covered |
+| Layers and units: DEF vs LEF; every trace layer exists in the tech LEF | wrong tech LEF | Error |
+| Pads lie inside the die, on a layer of the stack | wrong units or design | Error |
+| LRP traces: the source exists, element nets match the pin's net (or its parent after a switch), cumulative sums agree with the elements, the total resistance matches the `lrp` result, and the total drop matches the trace's basis result ([3.10](#traces)) | inconsistent trace data | Warning per check, with the number of traces affected |
+| Timestamps: a design file is newer than the run | results may predate this DEF or LEF | Warning |
 
 ---
 
 <a id="supplies"></a>
 ## 3.2 Supplies
 
-### Nominals and topology come from the run's logs
+### Nominals and topology come from the run
 
-- Each supply net's **nominal voltage** is read from the run's logs, together with the file and
-  line it came from. If a net is set more than once, the effective (last) value is used.
-- The logs also hold the **supply topology** as an ASCII tree: always-on parents and the switched
-  nets they feed through power switches. **A switched net inherits its parent's nominal.**
-- A net with neither a nominal nor a parent is an error. Its arcs show `%` as NA with the reason
-  `no nominal`. The viewer never falls back to a single design-wide VDD.
-- Topology is never inferred from net names; the tree comes from the log. Supply identities and
-  nominals are verified against independent evidence before a verdict claims them
-  ([3.8](#verdict)).
+- Each supply net's **nominal voltage** comes from the run, together with where it came from (for
+  example `run.log:1842`). If the analysis set a net more than once, the run carries the effective
+  (last) value.
+- The run also holds the **supply topology**: always-on parents and the switched nets they feed
+  through power switches. **A switched net inherits its parent's nominal.**
+- A power net with neither a nominal nor a parent is an error. Its arcs show `%` as NA with the
+  reason `no nominal`. The viewer never falls back to a single design-wide VDD.
+- A switched net may carry its **domain region**: one or more rectangles, used for the domain
+  outline and the `OFF` fill. Without it, the region is the bounding box of the net's DEF shapes.
 
 ### One ground net
 
@@ -101,7 +154,7 @@ grounds are out of scope.
 <a id="power-states"></a>
 ### Power states
 
-Each switched net has a state for the run, taken from the logs:
+Each switched net has a state for the run:
 
 | State | Meaning | Treatment |
 |---|---|---|
@@ -113,12 +166,13 @@ evaluated)`.
 
 Sanity checks, reported in the message log and stamped on exports:
 
-- **Looks off:** a net marked `on` with most of its pins below 10% of nominal voltage: *"Were the
-  switches enabled in this run?"*
-- **Ideal switches:** switched nets exist but there is no switch report, or every switch shows
-  ≈ 0 V across it: *"Switch drop not modelled; results on VDD_MATH_SW are optimistic."*
-- **Never-on switches:** switches carrying almost no current while their neighbours carry normal
-  current.
+- **Looks off:** a net marked `on` where more than half of the arcs have a `PWR` drop of at least
+  90% of nominal: *"Were the switches enabled in this run?"*
+- **Ideal switches:** switched nets that are `on` exist but the run has no switch data, or every
+  switch of an `on` domain shows a voltage across it below 0.01% of nominal: *"Switch drop not
+  modelled; results on VDD_MATH_SW are optimistic."*
+- **Never-on switches:** switches in an `on` domain carrying less than 1% of the domain's mean
+  switch current.
 
 ### The Supplies table
 
@@ -135,6 +189,7 @@ SUPPLIES                                                          run  dynamic_v
   VSS              0 V       run.log:1844         32 pads                 ground         —
 ```
 
+`failing` counts instances whose chosen arc in the signoff view (`WIN·EFF` by default) fails.
 Clicking a net selects its arcs. The same tree drives the Nets list
 ([5.6](05-map-power-grid-and-layers.md#nets)) and the power-grid colour families.
 
@@ -153,36 +208,44 @@ arc. These have several:
 - retention flops: primary pin on a switched net, backup pin on its always-on parent;
 - always-on buffers and isolation cells inside switched domains: a secondary power pin.
 
-A power switch has an arc for its own supply. Its output pin feeds the switched net, so it is a
-source, not an arc (switch data lives in the Switches table,
-[7.6](07-navigator-inspector-and-tables.md#switches)).
+A power switch has an arc for its own (always-on) input supply. Its output pin feeds the switched
+net, so it is a source, not an arc (switch data lives in the Switches table,
+[7.5](07-navigator-inspector-and-tables.md#switches)).
 
-Every value is stored per arc. In each view an instance is represented by one chosen arc
-([3.6](#views)). Counts say what they count: `655 failing instances (655 arcs)`.
+Every arc-carried value is stored per arc. In each view an instance is represented by one chosen
+arc ([3.6](#views)). Counts say what they count: `655 failing instances (655 arcs)`.
 
-**Pin roles** (primary, backup, secondary) and **cell classes** come from Liberty `pg_pin` and cell
-attributes. Both are filter facets and rule selectors.
+**Pin roles** (primary, backup, secondary) and **cell classes** (for example logic, sequential,
+clock, retention, switch, memory, filler, always-on, isolation, level shifter) come with the run's
+masters. Both are filter facets and rule selectors. Masters may also carry free **attributes**
+(for example a threshold-voltage flavour such as `ulvt`), which are filter facets only.
 
-### Quantities
+### IR quantities
 
 | | Meaning |
 |---|---|
-| Window `WIN` | worst switching-window value (dynamic runs) |
-| Window `ELAPSE` | whole simulated interval (dynamic runs) |
+| Window `WIN` | worst switching window (dynamic results) |
+| Window `ELAPSE` | whole simulated interval (dynamic results) |
 | Metric `PWR` | drop on the arc's power pin |
 | Metric `GND` | bounce on the instance's ground pin |
-| Metric `EFF` | rail-to-rail compression, `PWR + GND` |
+| Metric `EFF` | rail-to-rail compression: the worst reduction of the voltage between the power pin and the ground pin |
 
-Static runs have no window dimension, and the window control is hidden rather than disabled.
-Whether static results deserve a dedicated mode is an open question
-([README](README.md#open-questions)).
+- Window names come from the run. `WIN` and `ELAPSE` are the usual pair; the first two windows are
+  on keys `1` and `2`.
+- **Static results:** `EFF = PWR + GND` exactly, and a run may omit `EFF` and let the viewer add the
+  two.
+- **Dynamic results:** each metric is the worst over time within the window, taken separately, so
+  `EFF ≤ PWR + GND`; the two are equal only when the worst drop and the worst bounce happen
+  together. The run must provide all three.
+- Static results have no window dimension, and the window control is disabled with a reason
+  rather than removed.
 
 <a id="units"></a>
-### Units: percent is the unit of record
+### Units: percent is the unit of record for IR
 
-- Every value is a **percentage of the arc's power-net nominal**. The ground nominal is 0 V, so this
-  is the nominal of the power/ground pair, and because the three metrics share it,
-  `EFF % = PWR % + GND %`.
+- Every IR value is a **percentage of the arc's power-net nominal**. The ground nominal is 0 V, so
+  this is the nominal of the power/ground pair. `GND` bounce is also a percentage of the arc's
+  power-net nominal.
 - **mV is a label on a single value**, converted with that arc's own nominal: the Inspector, the
   hover readout, table cells, over-limit amounts. It is never an input and never the basis of a
   computation.
@@ -190,9 +253,11 @@ Whether static results deserve a dedicated mode is an open question
   the colour range, means and sums, limit lines. It may be relabelled in mV only when every arc in
   view has the same nominal, for example a view of one power net.
 - Readouts show `%` or `% (mV)`. That is a view preference: `U`, the View menu, or Preferences.
+- Non-IR results keep their own units (Ω, mW, mA, W/mm²), with the fixed precisions of
+  [1.2](01-visual-system-and-tokens.md#type).
 
-The golden worst instance reads `EFF 9.12 % (68.4 mV)`, `PWR 5.84 % (43.8 mV)`,
-`GND 3.28 % (24.6 mV)` on its 0.750 V net.
+The golden worst instance reads `WIN·EFF 9.12 % (68.4 mV)`, `WIN·PWR 5.84 % (43.8 mV)`,
+`WIN·GND 3.28 % (24.6 mV)` on its 0.750 V net.
 
 <a id="na"></a>
 ### Missing values carry a reason
@@ -202,31 +267,28 @@ The golden worst instance reads `EFF 9.12 % (68.4 mV)`, `PWR 5.84 % (43.8 mV)`,
 | `off` | excluded by power state; not unknown |
 | `unconnected` | **an error**: counted against the verdict and listed (`DISCONNECTED n`) |
 | `no nominal` | unknown, with an error naming the net |
-| `no activity` | unknown (dynamic runs: the instance never switched) |
-| `no data` | unknown |
+| `no activity` | unknown (dynamic results: the instance never switched) |
+| `no data` | unknown: the result has no value for this item |
 
 Unknown is never a pass. The verdict reports unknowns (`PASS · 12 unknown`), and a rule-set
 property decides whether they count as unknown (default) or fail. Negative values (overshoot) are
-kept and binned. Instances without placement are counted in the verdict and listed, with a note on
-the map.
-
-Each reason needs its own evidence: `off` from the run's power-state entries, `unconnected` from
-connection evidence (a connectivity report, or the DEF's pin-to-grid geometry), `no activity` from
-activity data. A value the expected inventory promises but the report omits is **missing** — an
-error that makes the evidence incomplete ([3.8](#verdict)), never a zero, an `off` or a
-disconnection. And percentages are never combined across independently aggregated sources: `EFF`
-is `PWR + GND` within one arc's report, and power or ground quantities from separate reports are
-never summed into a signoff quantity.
+kept and binned. Instances in the run but not placed in the DEF are counted in the verdict and
+listed, with a note on the map.
 
 ---
 
 <a id="rules"></a>
 ## 3.4 Signoff rules
 
+Rules apply to the **signoff result** only ([3.1.1](#results)).
+
 ### Source and protection
 
-- Rules come from a **rules file**: the project's (`--rules`, or an environment variable) or, as a
-  last resort, a built-in default. The header's Rules chip shows the source: `Rules: project (6)`.
+- Rules come from a **rules file** ([10.6](10-run-bundle-and-file-formats.md#rules-file)): the
+  project's (`--rules`, or the `GAV_RULES` environment variable) or, as a last resort, the built-in
+  rule set: one `default` rule at 10.0% on the first window's `EFF` (on `EFF` for a static signoff
+  result). The header's Rules chip shows the source and the number of rules plus switch rules:
+  `Rules: project (6+1)` or `Rules: built-in (1)`.
 - Any edit (limit, enable, order, selector) puts the session in **WHAT-IF**: an amber outline on the
   verdict chip, a `WHAT-IF · 2 changes [Review] [Revert]` badge, and the diff recorded in sessions,
   screenshots and exports. `Rules → Save as…` writes a new rules file and leaves WHAT-IF.
@@ -237,32 +299,43 @@ never summed into a signoff quantity.
 | Part | Content |
 |---|---|
 | Name | e.g. `clk_tree` |
-| Selector | static attributes only: cell glob/regex, instance-path glob/regex, power net (optionally with its switched children), Liberty cell class, pin role, placement region |
-| Applies to | one or more quantities; default `WIN·EFF` for dynamic runs, `EFF` for static |
+| Selector | static attributes only, combined with AND: cell (glob or regex), instance path (glob or regex), power net (optionally with its switched children), cell class, pin role, placement region. Several values for one attribute combine with OR. |
+| Applies to | one or more quantities of the signoff result; default `WIN·EFF` for dynamic results, `EFF` for static |
 | Limit | **a percentage of nominal**, and nothing else |
 
 - **GND rules name their power nets.** A rule that applies to `GND` must have a power-net selector.
   It covers the ground pins of arcs on those nets, and its percentage is of that net's nominal.
   Different power nets can have different GND limits.
-- **Selectors can't depend on values.** Drop ranges, failing, at-risk and colour bands are rejected
-  with an explanation: a limit that depends on the value it limits is circular. Saved selections
-  (Sets, [4.4](04-filtering-selection-and-kpis.md#sets)) can't become rules.
-- A glob matches the whole name; a regex is unanchored unless it uses `^` or `$`; case sensitivity
-  is a flag on the selector.
+- **Selectors can't depend on values.** Drop ranges, failing, at-risk, colour bands and values of
+  any result are rejected with an explanation: a limit that depends on the value it limits is
+  circular. Saved selections (Sets, [4.4](04-filtering-selection-and-kpis.md#sets)) can't become
+  rules.
+- A glob matches the whole name (`*` any run of characters, `?` one character, `[…]` a class); a
+  regex is unanchored unless it uses `^` or `$`; matching is case-sensitive unless the pattern says
+  otherwise.
 
 ### Resolution
 
-- Rule-set property **Resolution**: `First match (ordered)` (default) or `Strictest match`.
+- Rule-set property **Resolution**: `First match (ordered)` (default) or `Strictest match` (the
+  matching rule with the smallest limit).
 - Resolution is **per arc and per quantity**. Under first match, the first enabled rule in priority
-  order that matches the arc and applies to the quantity supplies the limit. The `default` rule is
-  always last and is a percentage.
+  order that matches the arc and applies to the quantity supplies the limit. The rule set must end
+  with a rule named `default` with an empty selector; a rules file without one is rejected.
 - **Audit**, per rule: Matched · Governs · Overlaps (also matched by a higher-priority rule) ·
   Failing. Warnings: invalid pattern; governs nothing (fully shadowed); a looser rule wins over a
   stricter one that also matches.
 
 Other rule-set properties: the **guard band** `g` for AT RISK (default 0.9) and the **unknown
-policy** ([3.3](#na)). The Rules editor is described in
-[4.5](04-filtering-selection-and-kpis.md#rules-editor).
+policy** ([3.3](#na)).
+
+### Switch rules
+
+A rules file may also limit the **voltage across power switches**, as a percentage of the switched
+net's nominal, in one window of the signoff result. A switch fails when its Vds exceeds the limit.
+Switch rules count in the design verdict as their own row ([3.8](#verdict)). Switch currents are
+shown, not limited.
+
+The Rules editor is described in [4.5](04-filtering-selection-and-kpis.md#rules-editor).
 
 <a id="golden-rules"></a>
 ### The golden rule set
@@ -275,6 +348,7 @@ policy** ([3.3](#na)). The Rules editor is described in
 | 4 | `vss_core` | power net `VDD_CORE` and its switched children | WIN·GND | 4.0% |
 | 5 | `vss_sram` | power net `VDD_SRAM` | WIN·GND | 3.0% |
 | 6 | `default` | everything | WIN·EFF | 8.0% |
+| S1 | `switch_vds` | switches feeding `VDD_MATH_SW` | WIN Vds | 2.5% |
 
 Per-arc resolution in action: `u_sram_17`'s array arc (on `VDD_SRAM`) is governed by `sram_array`,
 its periphery arc (on `VDD_CORE`) by `sram_periphery`.
@@ -287,10 +361,10 @@ its periphery arc (on `VDD_CORE`) by `sram_periphery`.
 | Term | Definition |
 |---|---|
 | Severity `s` | value ÷ limit, both in % |
-| Fail | `s > 1`. An arc exactly at its limit passes. One predicate serves every view, filter, export and report. |
+| Fail | `value > limit + 10⁻⁶` (in %), which is `s > 1` without floating-point noise. An arc exactly at its limit passes. One predicate serves every view, filter, export and report. |
 | Over limit | value − limit, in % (with an mV label): `+` is a violation, `−` is headroom |
-| AT RISK | `g < s ≤ 1` |
-| Diagnostic | a quantity no rule applies to: viewable, filterable and colourable in Ramp/Bands; contributes nothing to the verdict |
+| AT RISK | passing, and `s > g` |
+| Diagnostic | a quantity of the signoff result that no rule applies to: viewable, filterable and colourable in Ramp/Bands; contributes nothing to the verdict |
 
 **Honest rounding:** a failing value never displays as equal to its limit. If the over-limit amount
 is below display resolution, precision increases (`+0.004 %`) or the value renders as `+<0.01 %`.
@@ -300,20 +374,21 @@ is below display resolution, precision increases (`+0.004 %`) or the value rende
 <a id="views"></a>
 ## 3.6 Views: which arc colours an instance
 
-A **view** is a metric (`EFF | PWR | GND`), a window, and a **selection of power nets**: all of them
-by default, chosen in the Nets list ([5.6](05-map-power-grid-and-layers.md#nets)). In a view, each
-instance offers **candidates**:
+A **view** is a result, a quantity of it (window and metric, or field), and a **selection of power
+nets**: all of them by default, chosen in the Nets list ([5.6](05-map-power-grid-and-layers.md#nets)).
+For arc results, each instance offers **candidates**:
 
 | Metric | Candidates per instance | Value of each candidate |
 |---|---|---|
-| `EFF`, compression | its arcs on the selected power nets | compression, % of that arc's power net |
-| `PWR` | its power pins on the selected nets | drop, % of that net |
-| `GND` | its single ground bounce, judged against each selected arc's GND rule | bounce, % of each arc's power net |
+| `EFF` | its arcs on the selected power nets | compression (IR) or loop resistance (Reff, LRP) of that arc |
+| `PWR` | its power pins on the selected nets | drop on, or resistance to, that pin |
+| `GND` | its single ground pin, once for each arc on the selected nets | bounce (as % of each arc's power net) or ground-pin resistance |
 
 **One rule chooses the candidate:** the highest severity among candidates that have a limit, or,
-if none has a limit, the highest %. The chosen candidate supplies everything for the instance in
-that view: its colour in both Signoff and Ramp modes, its hover readout, its rank, its FAILING
-count and its histogram value. The Inspector lists every candidate and marks the chosen one.
+if none has a limit, the highest value. The chosen candidate supplies everything for the instance
+in that view: its colour in every mode, its hover readout, its rank, its FAILING count and its
+histogram value. The Inspector lists every candidate and marks the chosen one. Instance and tile
+results have one value per instance or tile, so there is nothing to choose.
 
 `EFF` is the **compression view**, `PWR` with one net selected is a **single-net view**, and `GND`
 is the **ground-net view**. An instance with no candidate in the view is neither drawn nor counted.
@@ -323,66 +398,61 @@ mV of ground bounce:
 
 | View | Arc | Value | Limit | Severity |
 |---|---|---|---|---|
-| EFF | periphery | 3.80 % | 5.0 % | 0.76× |
-| EFF | array | 3.59 % | 4.0 % | **0.90×, chosen** |
-| GND | periphery | 1.80 % | 4.0 % | 0.45× |
-| GND | array | 1.59 % | 3.0 % | **0.53×, chosen** |
+| WIN·EFF | periphery | 3.80 % | 5.0 % | 0.76× |
+| WIN·EFF | array | 3.59 % | 4.0 % | **0.90×, chosen** |
+| WIN·GND | periphery | 1.80 % | 4.0 % | 0.45× |
+| WIN·GND | array | 1.59 % | 3.0 % | **0.53×, chosen** |
 
 The periphery arc has the higher percentage in both views, but the array arc is closer to its
 limit. For the same bounce, the arc whose limit is smallest in volts (limit % × nominal) is chosen,
 which is how a higher-voltage net can be the worse one.
 
-**Non-IR families** (Reff, LRP, current, power) are exploration views without rules or a verdict.
-Their statistics are P50, P99 and PEAK, plus a count above an optional exploration limit that is
-labelled as not a signoff rule.
+**Display results** have no rules, so their candidate is always the highest value. Their
+statistics are P50, P99 and PEAK, plus an optional count above an **exploration limit**, labelled
+as not a signoff rule.
 
 ---
 
 <a id="worst"></a>
 ## 3.7 Worst, peak and summary statistics
 
-- **Worst** ranks instances by the chosen candidate's severity; ties go to the higher %, then to the
-  name. One ordering feeds every list, marker, badge, rank column and the `N` / `Shift+N` stepper.
-- **PEAK** is the highest % in the set: a physical figure, reported separately from Worst.
+- **Worst** ranks instances by the chosen candidate's severity in the signoff view; ties go to the
+  higher %, then to the instance name in byte order. One ordering feeds every list, marker, badge,
+  rank column and the `N` / `Shift+N` stepper, whichever result is on the map.
+- **PEAK** is the highest value in the set: a physical figure, reported separately from Worst.
 - **Σ over-limit** (%·inst) and **mean over-limit** (% per failing instance) summarise how far over
   the failing instances are. `Σ (s − 1)` (limit-units) is offered where limits differ widely.
-- Distribution statistics are tail-aware: P50, P99, P99.9 and PEAK.
+- **Percentiles** use the nearest-rank method: with `n` values sorted ascending, `Pq` is the value at
+  rank `⌈q·n/100⌉` (1-based). Distribution statistics are tail-aware: P50, P99, P99.9 and PEAK.
+- **Percentile rank** (`P97` next to a value in the Inspector) places one value in a group: with
+  `b` values below it and `e` equal to it among `n`, the rank is `100·(b + e/2)/n`, shown rounded
+  down as `P0`…`P99`, or as `MAX` when the value is the group's largest. The group is named: the
+  instance's supply net (the chosen arc's power net), its master, or the domain.
 
 ---
 
 <a id="verdict"></a>
 ## 3.8 The verdict
 
-- The **design verdict** covers every arc of the run, every quantity a rule applies to, and the
-  current rules. FILTER, SELECT, the net selection, colour mode and layer visibility never change
-  it. The header's verdict chip always shows it.
+- The **design verdict** covers every arc of the run, every quantity of the signoff result that a
+  rule applies to, every switch rule, and the current rules. FILTER, SELECT, the net selection, the
+  result on the map, colour mode and layer visibility never change it. The header's verdict chip
+  always shows it.
 - It names what it didn't evaluate and what's unknown, for example `▲ FAIL 655 · 37 disconnected`
   or `✓ PASS · VDD_MATH_SW off · 12 unknown`.
 - **PASS styling** (check icon, OK colour) belongs to the design verdict alone. A subset with zero
   failures is shown neutral, never as a pass.
 - In WHAT-IF the verdict is computed normally and labelled `WHAT-IF`.
-
-### What the verdict needs
-
-The design verdict is shown only when the loaded evidence covers the whole run; otherwise the
-header shows a **report check**, and says why (below).
-
-- **Expected inventory.** The run states what to expect — the arcs it covers and the supply nets it
-  analysed. Every expected arc must be present in the results or accounted for by `off`. A report
-  that omits instances, arcs or supplies is **incomplete**, and says what is missing.
-- **Verified supplies.** Supply identities and nominals come from the run's logs and are checked
-  against independent evidence ([3.2](#supplies)). A net name alone proves nothing.
-- **One ground net**, and no arc or supply covered twice: overlapping reports are refused.
-- **Nothing is inferred.** Topology never comes from net names; a disconnection never from an
-  unavailable sample; a missing value is never reclassified as `off` or as unknown ([3.3](#na)).
-
-The **verdict matrix** breaks the verdict down. Clicking a cell switches the view to it:
+- A run without an IR result has no verdict: the chip reads `NO VERDICT · display only` in neutral
+  styling, and the rules controls are disabled with that reason.
+- The **verdict matrix** breaks the verdict down. Clicking a cell switches the view to it:
 
 ```
-VERDICT  ▲ FAIL 655 · dynamic_vec · Rules: project (6)          by [quantity | supply]
+VERDICT  ▲ FAIL 655 · dynamic_vec · Rules: project (6+1)        by [quantity | supply]
              EFF      PWR      GND
   WIN        655       —        0          — = no rule applies (diagnostic)
   ELAPSE       —       —        —
+  SWITCH Vds   0 of 1,248
 
   supply           nominal   state   WIN·EFF   WIN·GND    worst
   VDD_CORE         0.750 V   on           65         0    1.24×
@@ -393,36 +463,72 @@ VERDICT  ▲ FAIL 655 · dynamic_vec · Rules: project (6)          by [quantity
 Scope metrics (the KPI strip) are separate and always labelled with their scope
 ([4.6](04-filtering-selection-and-kpis.md#kpi-strip)).
 
-**The report check.** In a report-only session ([3.1](#report-only)) or with incomplete evidence,
-the header shows a **report check**: the loaded report's canonical effective-drop quantity
-evaluated against the current limits, with failing and unknown counts — or `unavailable`. It is
-named a check, never PASS-styled, and never the design verdict. The same rule covers a scoped
-zero: a subset with no failures is neutral, never a pass
-([4.6](04-filtering-selection-and-kpis.md#kpi-strip)).
-
 ---
 
 <a id="golden-runs"></a>
 ## 3.9 Golden runs
 
-Synthetic reference data for every example, test and screenshot in this specification.
+Synthetic reference data for every example, test and screenshot in this specification. Chapter 11
+says how to generate it ([11.2](11-synthetic-data.md#golden)); its **anchors table**
+([11.5](11-synthetic-data.md#anchors)) lists every figure the generator guarantees and the
+implementation is tested against. Figures in mockups that aren't anchors are illustrative.
 
-**Run `dynamic_vec`** (dynamic analysis) of `core_tile_top`, 3,867,571 instances.
+**Run `dynamic_vec`** of `core_tile_top`, 3,867,571 instances, 3,886,979 arcs. Its catalog holds a
+dynamic IR result (signoff), a static IR result, Reff, LRP resistance with LRP traces, power, and
+power density on 50 µm tiles.
 
 | Item | Value |
 |---|---|
 | Supplies | `VDD_CORE` 0.750 V, always-on, 28 pads · `VDD_MATH_SW`, switched from `VDD_CORE` by 1,248 header switches, inherits 0.750 V, powers `u_core_top/u_math_cluster_*` (1,519,236 instances, including 18,204 retention flops with a backup pin on `VDD_CORE`) · `VDD_SRAM` 0.850 V, 4 pads: the array pins of 1,204 dual-rail SRAMs, whose periphery pins are on `VDD_CORE` · `VSS`, 32 pads, the only ground |
-| Rules | the six rules of [3.4](#golden-rules) |
-| Verdict | **FAIL**: WIN·EFF 655 failing (`clk_tree` 612, `default` 43); WIN·GND 0; by supply `VDD_MATH_SW` 590, `VDD_CORE` 65, `VDD_SRAM` 0 |
-| Worst | `u_core_top/u_math_cluster_2/u_clk_spine/u_clk_buf_14`, `CLKBUF_X16_ULVT`, on `VDD_MATH_SW`: EFF 9.12 % (68.4 mV) against `clk_tree` 6.5 %, so **1.40× and +2.62 % over**. PWR 5.84 % (43.8 mV); GND 3.28 % (24.6 mV), 0.82× of `vss_core`. ELAPSE: EFF 4.10 %, PWR 2.65 %, GND 1.45 %. PWR splits into `VDD_CORE` grid 2.08 % · switches 1.84 % · `VDD_MATH_SW` grid 1.92 %. Reff 142.8 Ω (P97); switching power 0.221 mW (P99); fed from `vsrc_VDD_12`, LRP 64.1 Ω, 412 µm away. |
-| Second worst | `…/u_clk_spine/u_clk_buf_9`: 1.34×, +2.23 % |
+| Rules | the six rules and one switch rule of [3.4](#golden-rules) |
+| Verdict | **FAIL**: WIN·EFF 655 failing (`clk_tree` 612, `default` 43); WIN·GND 0; switch Vds 0; by supply `VDD_MATH_SW` 590, `VDD_CORE` 65, `VDD_SRAM` 0 |
+| Worst | `u_core_top/u_math_cluster_2/u_clk_spine/u_clk_buf_14`, `CLKBUF_X16_ULVT`, on `VDD_MATH_SW`: WIN·EFF 9.12 % (68.4 mV) against `clk_tree` 6.5 %, so **1.40× and +2.62 % over**. WIN·PWR 5.84 % (43.8 mV); WIN·GND 3.28 % (24.6 mV), 0.82× of `vss_core`. ELAPSE: EFF 4.10 %, PWR 2.65 %, GND 1.45 %. WIN·PWR splits into `VDD_CORE` grid 2.08 % · switches 1.84 % · `VDD_MATH_SW` grid 1.92 %. |
+| Worst, other results | static IR EFF 2.31 % (PWR 1.42 %, GND 0.89 %); Reff EFF 76.68 Ω (PWR 54.27, GND 22.41; P97 in `VDD_MATH_SW`); LRP PWR 64.19 Ω to `vsrc_VDD_5`, 169 µm away; LRP GND 26.84 Ω to `vsrc_VSS_9`; power 0.418 mW (switching 0.221 mW, P99 in the net, P91 among `CLKBUF_X16_ULVT`); local power within 10 µm 3.1× the net's median |
+| Second worst | `…/u_clk_spine/u_clk_buf_9`: 8.73 %, 1.34×, +2.23 % |
 | Peak | `u_core_top/u_alu_3/u_mul/reg_7` on `VDD_CORE`: 9.47 % (71.0 mV) against `default` 8.0 %, so 1.18× |
 | Dual-rail example | `u_core_top/u_sram_17`, `SRAM_DP_2048x64`: see [3.6](#views) |
-| Statistics (design) | P50 1.9 % · P99 4.1 % · PEAK 9.5 % · AT RISK 2,318 · Σ over-limit 182.6 %·inst, mean 0.28 % |
-| Scope example | FILTER `rule = clk_tree › Drop ≥ 2.0 %` → 1,842 instances, 612 failing. SELECT box (120, 400)–(310, 620) µm → 318 instances, 142 failing, 41 at risk; P50 3.4 % · P99 8.6 % · PEAK 9.1 % |
-| Hotspots | 9, including H1 (412 failing, regional, worst +2.62 %), H2 (198, cluster, +1.61 %), H3 (1, isolated, +1.31 %) |
+| Statistics (design, WIN·EFF) | P50 1.90 % · P99 4.10 % · PEAK 9.47 % · AT RISK 2,318 · Σ over-limit 182.60 %·inst, mean 0.28 % |
+| Scope example | FILTER `rule = clk_tree › WIN·EFF ≥ 2.0 %` → 1,842 instances, 612 failing. SELECT box (120, 400)–(310, 620) µm → 318 instances, 142 failing, 41 at risk; P50 6.12 % · P99 8.60 % · PEAK 9.12 % |
+| Hotspots | 9, ordered by worst severity: H1 (412 failing, regional, `VDD_MATH_SW`, worst +2.62 %), H2 (158, cluster, `VDD_MATH_SW`, +1.61 %), H3 (1, isolated, `VDD_CORE`, +1.56 %), H4 … H9 |
 | Switches | worst Vds `u_psw_c03_2` 2.31 % (17.3 mV) at 3.02 mA; current max/mean 2.6×; none never-on. The 4 switches feeding `u_clk_buf_14` average 1.84 % (13.8 mV), P62 of the domain. |
+| LRP trace | the power pin of `u_clk_buf_14`: 28 elements from the pin through switch `u_psw_c02_11` to `vsrc_VDD_5`, 64.19 Ω and 1.420 % (10.650 mV) in total ([7.6](07-navigator-inspector-and-tables.md#trace-tab)) |
 
 **Run `idle`** of the same block: `VDD_MATH_SW` is off. Its 1,519,236 primary pins are excluded, and
 the 18,204 retention backup pins on `VDD_CORE` are evaluated. Verdict:
 `✓ PASS · VDD_MATH_SW off (1,519,236 pins not evaluated)`.
+
+---
+
+<a id="traces"></a>
+## 3.10 LRP traces
+
+A **least-resistance path (LRP)** runs from one instance pin, through the power grid and any power
+switch on the way, to the pad that feeds it. The analysis tool computes it; the viewer **renders
+what the run provides and computes nothing about the path**: it draws the trace on the map
+([5.11](05-map-power-grid-and-layers.md#trace-overlay)) and lists it in the Trace tab
+([7.6](07-navigator-inspector-and-tables.md#trace-tab)).
+
+- A run may hold traces for any subset of pins, typically the worst ones. Each trace belongs to one
+  **(instance, pin)** and names its **source** pad.
+- A trace is an ordered list of **elements**, numbered from 1 at the pin to the last element at
+  the source:
+
+| Element | Carries |
+|---|---|
+| `wire` | layer, net, start and end point, width, resistance, IR drop |
+| `via` | cut layer, net, location, cut count, resistance, IR drop |
+| `switch` | the switch instance, its location, resistance and voltage across it (its IR drop). The net changes here from the switched net to its parent. |
+
+- Optional per element: current, cumulative resistance, cumulative drop, and any further columns
+  the run adds (shown as optional table columns, never interpreted).
+- **Cumulative values** run from the pin: at element *k* they are the sums over elements 1…*k*. When
+  the run doesn't provide them, the viewer computes them. When it does, the viewer shows the run's
+  values and warns if they differ from the sums by more than 0.1%.
+- **The drop basis.** Element drops come from one IR result of the run, named as the trace's
+  **basis** (usually the static result). The drops of a trace add up to the pin's drop in that
+  result (`PWR` for a power pin, `GND` for the ground pin): the voltage difference between the pad
+  and the pin doesn't depend on the path taken. A difference of more than 1% raises a warning.
+- **Percentages** use the nominal of the pin's supply. A switched net inherits its parent's nominal,
+  so one base serves the whole trace.
+- The `lrp` result holds the same total resistance for every traced pin, and a value for untraced
+  pins too. The Inspector's *Fed from* line and the Pads table's *pins fed* count come from it.

@@ -11,6 +11,7 @@ Single-key shortcuts make triage fast, provided they never fire while typing. A 
 is suppressed when focus is in any editable field (line edits, text edits, spin boxes, editable
 combo boxes), when a popup or modal is open, or when focus is in a **table or list**. Item views
 have their keyboard type-ahead disabled, so letters never jump rows; `Ctrl+F` finds instead.
+Popovers may define their own keys while open (the result selector's digits).
 
 Text-editing chords belong to text fields: `Ctrl+Backspace` deletes a word, and on X11 `Ctrl+D`
 deletes forward. *Clear filters* and *Clear selection* use those chords only when focus is outside
@@ -30,7 +31,8 @@ a text field.
 | `Ctrl+1` … `Ctrl+4` · `Ctrl+0` | global | Maximize Map, Distribution, Inspector, Tables · Restore all |
 | `Ctrl+Shift+C` | global | Copy view reference |
 | `F1`, `?` | global / outside text | Keyboard and mouse reference |
-| `1` `2` · `E` `P` `G` | outside text | Window WIN / ELAPSE · Metric EFF / PWR / GND |
+| `Q` · `Shift+Q` | outside text | Result selector · Previous result |
+| `1` `2` · `E` `P` `G` | outside text | First / second window · Metric EFF / PWR / GND, of the result on the map |
 | `U` | outside text | Readout unit `%` / `% (mV)` |
 | `T` | outside text | Rules dialog |
 | `/` | outside text | Quick filter |
@@ -41,17 +43,18 @@ a text field.
 | `F`, `Home` | outside text | Fit |
 | `Z` · `Shift+Z` | outside text | Zoom to pinned · Zoom to selection |
 | `W` · `H` | outside text | Worst markers · Hotspots overlay |
+| `R` · `Shift+R` | outside text | LRP trace overlay · Zoom to trace |
 | `M` | outside text | Measure |
-| `L` | outside text | Layers sidebar |
+| `L` | outside text | Layer strip |
 | hold `A` · `Shift+A` | outside text | Peek (hide the heatmap while held) · latch |
-| `PgUp` · `PgDn` | map or the Layers sidebar | Move the layer bracket up / down one metal |
+| `PgUp` · `PgDn` | map or layer strip | Move the layer bracket up / down one metal |
 | arrows · `+` `=` / `-` | map | Pan by 10% of the view · Zoom about the view centre |
 | `Delete` | map | Delete the active SELECT box |
 | `Esc` | everywhere | the cascade below |
 
 **`Esc` cascade**, first applicable step only: close a popover or the palette → cancel an
-in-progress drag or measurement → release a box's edit handle → unpin → restore a maximized panel.
-`Esc` never clears SELECT.
+in-progress drag or measurement → release a box's edit handle → deselect a trace element → unpin →
+restore a maximized panel. `Esc` never clears SELECT.
 
 Every binding can be changed in the Preferences shortcut editor, which detects conflicts and
 imports and exports key maps. That matters on keyboard layouts where `?`, `/`, `[` and `]` need
@@ -65,18 +68,12 @@ modifiers.
 No mouse gesture anywhere uses `Alt`: many Linux window managers take Alt+drag to move windows.
 Drags start after the platform drag distance (10 logical px by default).
 
-These tables are the design, not defaults. An implementation may add supplementary bindings where
-they don't conflict, but it must never re-purpose a required gesture. Known conflict surfaces to
-reconcile: box zoom is `Ctrl`+drag (right-drag is not a map gesture; right-click opens the context
-menu), the subtract box is `Ctrl+Shift`+drag (not `Ctrl`+drag), and the map wheel is zoom only —
-axis panning is not a wheel gesture.
-
 ### Map
 
 | Gesture | Action |
 |---|---|
 | Move | hover readout in the status bar; histogram probe. The Inspector doesn't change. |
-| Click | pin the object under the pointer; click again to cycle through stacked objects |
+| Click | pin the object under the pointer; click again to cycle through stacked objects. A trace element is selected, not pinned. |
 | Double-click an instance | pin and zoom to it |
 | Drag | replace the SELECT Box facet |
 | `Shift` + drag · `Ctrl+Shift` + drag | add a box · subtract a box |
@@ -97,10 +94,10 @@ axis panning is not a wheel gesture.
 | Ramp bar: drag a handle · `Shift` + drag | move that end of the range · without snapping |
 | Ramp bar: drag between the handles · wheel · double-click | slide the range · zoom the range · automatic range |
 
-### The Layers sidebar and lists
+### Layer strip and lists
 
-Click a row's checkbox to toggle it; drag down the checkboxes to paint a range; drag the bracket's
-handles ([5.8](05-map-power-grid-and-layers.md#bracket)); `S` on hover solos a row.
+Click a row to toggle it; drag down the checkboxes to paint a range; drag the bracket's handles
+([5.8](05-map-power-grid-and-layers.md#bracket)); `S` on hover solos a row.
 
 ### Numeric fields
 
@@ -114,8 +111,9 @@ field can't change it. `Shift` + wheel takes coarse steps. A run of wheel steps 
 ## 8.3 The command palette
 
 `Ctrl+K` (or the header's search field) opens a fuzzy palette over **commands**, each shown with its
-shortcut, and over **objects**: instances, cells, nets, layers, hotspots, pads, switches, rules and
-sets. Typing `clk_buf_14` and `Enter` pins and zooms to it.
+shortcut, and over **objects**: instances, cells, nets, layers, results, hotspots, pads, switches,
+rules and sets. Typing `clk_buf_14` and `Enter` pins and zooms to it; typing `reff` and `Enter` puts
+the Reff result on the map.
 
 ---
 
@@ -124,9 +122,9 @@ sets. Typing `clk_buf_14` and `Enter` pins and zooms to it.
 
 Anything expected to take more than about 300 ms shows determinate progress with named stages,
 elapsed time and an estimate, offers **Cancel**, and leaves the rest of the UI usable. That covers
-loading (with the DEF's instances and PG shapes in one staged load), hotspot clustering, regex
-filters over tens of millions of names, and full-table sorts. Progress is shown in the window,
-never only on stdout.
+loading (with the DEF's instances and PG shapes read in parallel, and display results after the
+signoff result), hotspot clustering, regex filters over tens of millions of names, and full-table
+sorts. Progress is shown in the window, never only on stdout.
 
 ---
 
@@ -137,44 +135,45 @@ Undo works on snapshots of the analytical state, and it is trustworthy enough to
 
 | Undoable | Not undoable |
 |---|---|
-| Quantity, family and readout unit | Camera moves (navigation history covers them, [5.10](05-map-power-grid-and-layers.md#navigation)) |
+| Result on the map, quantity and readout unit | Camera moves (navigation history covers them, [5.10](05-map-power-grid-and-layers.md#navigation)) |
 | The heat net selection | Grid-net and layer visibility, including bracket moves |
 | Rule edits (all in WHAT-IF) | Hover, scroll positions, panel sizes |
-| FILTER and SELECT: add, edit, toggle, negate, remove, clear, Keep, Exclude | Loading or unloading inputs |
-| The colour specification | |
+| FILTER and SELECT: add, edit, toggle, negate, remove, clear, Keep, Exclude | Loading inputs |
+| The colour specification and exploration limits | Pinning, the trace pin choice and trace element selection |
 
 - **Gestures coalesce:** a drag of a ramp handle, a colour-wheel drag or a run of wheel steps pushes
   one snapshot when it starts, updates live, and closes on release or after 350 ms idle. `Esc`
   during a gesture rolls it back.
-- **Quantity flips coalesce:** `E P G E` within about 2 s is one step, so exploring quantities
-  doesn't bury the rule edit you want to undo.
+- **Quantity and result flips coalesce:** `E P G E` or `Q 3 Q 1` within about 2 s is one step, so
+  exploring doesn't bury the rule edit you want to undo.
 - **Edit → History** lists the labelled steps (`Rule clk_tree 6.5 → 6.0 %`, `Keep selection`,
-  `Mode → Ramp`). Click a step to jump to it; the current position is highlighted.
+  `Result → Reff`). Click a step to jump to it; the current position is highlighted.
 
 ---
 
 <a id="sessions"></a>
 ## 8.6 Sessions and preferences
 
-| | Session (`*.gav.json`) | Preferences (`~/.config/grid-analysis-viewer/prefs.json`) |
+| | Session (`*.gav.json`, [10.7](10-run-bundle-and-file-formats.md#session-file)) | Preferences (`~/.config/grid-analysis-viewer/prefs.json`) |
 |---|---|---|
 | Purpose | reproduce a view for a colleague, or resume a review tomorrow | personal ergonomics across all runs |
-| Contents | the run list (one run today) with a **fingerprint per input file**; quantity and family; the heat net selection; rules source, hash and WHAT-IF diff; FILTER, SELECT and Sets; the pinned object (any type); **camera**; overlay, grid-net and layer visibility, the bracket endpoints and the hidden layers — all saved by layer name; colour specification; histogram settings; the current table tab; the app version | everything in the Preferences dialog ([2.8](02-workspace-layout-and-top-chrome.md#modals)) |
+| Contents | the run list (one run today) with the run source and a **fingerprint per input file**; the result on the map and its quantity; per result, the colour state and exploration limit; the heat net selection; rules source, hash and WHAT-IF diff; hotspot settings; FILTER, SELECT and Sets; the pinned object (any type) and the trace pin choice; **camera**; overlay, grid-net and layer visibility and the bracket position; histogram settings; the current table tab; the app version | everything in the Preferences dialog ([2.8](02-workspace-layout-and-top-chrome.md#modals)) |
 | Never | personal ergonomics | anything that changes a verdict or a count |
 
 - **Fingerprints** record each input's path, size, modification time and a content hash (of the
-  header and a sample).
+  header and a sample). A run bundle's fingerprint covers its manifest and every table.
 - **Opening a session checks it first.** If the loaded data differs from its fingerprints, a
   preflight shows what will and won't apply (`instances matched 98.2 % · 2 boxes outside the die ·
-  rules file changed`) and offers *Apply anyway*, *Open its data in a new window*, or *Cancel*.
+  rules file changed · result power missing`) and offers *Apply anyway*, *Open its data in a new
+  window*, or *Cancel*.
 - **Document behaviour:** the window title shows design, run and session name, with a dirty
   marker; quitting with unsaved changes prompts; recent sessions are listed; autosave runs
   periodically, with crash recovery.
 - **Copy view reference** (`Ctrl+Shift+C`) copies a command line that reproduces the current view,
-  for tickets and chat:
+  for tickets and chat ([8.8](#headless)):
 
 ```
-grid-analysis-viewer /proj/runs/core_tile_top/ir_r12 --quantity WIN.EFF \
+grid-analysis-viewer --run /proj/runs/core_tile_top/dynamic_vec --result dyn --quantity WIN.EFF \
   --pin u_core_top/u_math_cluster_2/u_clk_spine/u_clk_buf_14 --view 210.0,515.0,220.0,522.0 \
   --rules /proj/signoff/ir_rules.json
 ```
@@ -187,10 +186,9 @@ grid-analysis-viewer /proj/runs/core_tile_top/ir_r12 --quantity WIN.EFF \
 A screenshot of an IR map is a claim about signoff, so it carries its context.
 
 - **Screenshots** (GUI and headless) get a footer strip, on by default:
-  `core_tile_top · dynamic_vec · WIN·EFF · nets: all · Rules: project ir_rules.json (WHAT-IF: 1
-  change) ·
-  scope: FILTER rule=clk_tree › WIN·EFF≥2.0% · Signoff, max per pixel · viewer <version> ·
-  2026-12-01 · fp 3f9a`.
+  `core_tile_top · dynamic_vec · Dynamic IR WIN·EFF · nets: all · Rules: project ir_rules.json
+  (WHAT-IF: 1 change) · scope: FILTER rule=clk_tree › WIN·EFF≥2.0% · Signoff, max per pixel · run
+  bundle, gav-synth 0.1 · viewer <version> · 2026-12-01 · fp 3f9a`.
   The same fields are embedded as PNG text chunks for tools. The scale bar is included.
 - **Exports** write a sidecar `*.meta.json` with the same fields.
 - **Sessions** carry input fingerprints (above).
@@ -199,12 +197,27 @@ A screenshot of an IR map is a claim about signoff, so it carries its context.
 ---
 
 <a id="headless"></a>
-## 8.8 Headless use
+## 8.8 Command line and headless use
 
-With an offscreen platform, `--screenshot <out.png>` renders the full GUI at a chosen resolution
-after loading the run, `--def`, `--lef` and `--session`, for regression dashboards and reports on
-compute nodes. Headless screenshots carry the provenance footer. JSON reports and a non-zero exit
-on FAIL are planned ([9.7](09-roadmap-and-future.md#ci)).
+```
+grid-analysis-viewer [--run DIR] [--def FILE] [--lef FILE]... [--tech-lef FILE]
+                     [--rules FILE] [--session FILE]
+                     [--result ID] [--quantity WINDOW.METRIC | METRIC | FIELD]
+                     [--pin INSTANCE] [--view X0,Y0,X1,Y1]
+                     [--screenshot OUT.png [--size WxH]]
+```
+
+- `--run` opens a run through the run-bundle reader ([10.1](10-run-bundle-and-file-formats.md#run-sources));
+  a bare directory argument means the same. `--def`, `--lef` and `--tech-lef` override the design
+  files the run names.
+- `--rules` overrides `GAV_RULES` and the Preferences path; `--session` applies a session after the
+  run loads.
+- `--result`, `--quantity`, `--pin` and `--view` set the view, in µm for the view box.
+- With an offscreen platform (`QT_QPA_PLATFORM=offscreen`), `--screenshot` renders the full GUI at
+  `--size` (default 1600×980) after loading, then exits, for regression dashboards and reports on
+  compute nodes. Headless screenshots carry the provenance footer. JSON reports and a non-zero exit
+  on FAIL are planned ([9.10](09-roadmap-and-future.md#ci)).
+- Exit status: 0 on success, 2 for bad arguments, 3 when the run or a design file fails to load.
 
 ---
 
@@ -228,8 +241,12 @@ forwarding, where every full-canvas repaint crosses the network and subtle gradi
 | State | Behaviour |
 |---|---|
 | No run loaded | the empty state ([2.7](02-workspace-layout-and-top-chrome.md#empty-state)) |
-| Switched nets but no switch report | the *ideal switches* warning ([3.2](03-data-model-and-signoff-rules.md#power-states)); the Switches table and *Where the drop goes* are disabled with a reason |
-| Static run | no window dimension; no waveforms |
+| No IR result in the run | `NO VERDICT · display only`; rules, Signoff mode, hotspots and worst lists disabled with that reason ([3.8](03-data-model-and-signoff-rules.md#verdict)) |
+| Static signoff result | no window dimension; no waveforms |
+| A display result still loading | listed as `loading` in the result selector and the Input Files dialog; selecting it is disabled until it is ready |
+| Switched nets but no switch data | the *ideal switches* warning ([3.2](03-data-model-and-signoff-rules.md#power-states)); the Switches table and *Where the drop goes* are disabled with a reason |
+| No feeders table | *Where the drop goes* uses the switches of the pin's LRP trace when there is one, otherwise it is disabled with a reason |
+| No `reff`, `lrp` or `power` result | the matching *Why* rows and hotspot measures are disabled with a reason |
+| No LRP traces, or none for the pinned pin | the Trace tab and the trace overlay are disabled with a reason; `[Trace]` in the Inspector is disabled |
+| No power groups or waveforms; no grid statistics | the Power tab; the Grid tab: disabled with a reason |
 | A supply net without a nominal | its arcs are NA (`no nominal`) and the net is named in an error |
-| Report-only (no DEF/LEF) | the map and geometry panels are unavailable with a reason; the header shows the report check, never a design verdict ([3.8](03-data-model-and-signoff-rules.md#verdict)) |
-| Incomplete evidence | the verdict says INCOMPLETE and names what is missing; the report check stays available ([3.8](03-data-model-and-signoff-rules.md#verdict)) |

@@ -2,9 +2,9 @@
 
 The **Distribution** panel shows the shape of the current view's values and doubles as the colour
 legend. The **colour popover** changes how values map to colour; the **Advanced colour** window
-holds the rarely used editing tools. All three work on the chosen candidate per instance
-([3.6](03-data-model-and-signoff-rules.md#views)), so the histogram, the map and the KPIs always
-count the same thing.
+holds the rarely used editing tools. All three work on the result on the map and its chosen
+candidate per instance ([3.6](03-data-model-and-signoff-rules.md#views)), so the histogram, the map
+and the KPIs always count the same thing. For a tile result they count tiles.
 
 ---
 
@@ -32,11 +32,15 @@ out into its own window.
 
 ### Header
 
-- **x axis**: `%` or `×limit`. In Signoff colour mode the default is `×limit`.
+- **x axis**: `%` or `×limit` for the signoff result. In Signoff colour mode the default is
+  `×limit`.
   - `×limit` has **one limit line**, at 1.0, whatever the number of rules; a guard-band mark at `g`;
     and no bins split between passing and failing. The histogram is then the Signoff legend.
   - `%` plots the chosen candidate's percentage, with one line per rule in view. It is relabelled
     in mV only when every arc in view shares one nominal.
+  - A display result is plotted in its own unit (% for IR, Ω, mW, W/mm² …); `×limit` is disabled
+    with the reason `no limits`. Its exploration limit, when set, is a dashed line labelled
+    `exploration limit` ([4.6](04-filtering-selection-and-kpis.md#kpi-strip)).
 - **In context | Only** mirrors the global *Selection in context / Selection only* toggle (`O`).
 - **`⚙`** holds the settings that are rarely changed: bins (auto, about 30 nice steps, or a count
   from 5 to 250), the right-edge clip (an overflow `+` bucket), the y scale (log by default),
@@ -104,11 +108,14 @@ Handles are neutral and carry a swatch of the palette colour at their position.
 
 | Mode | Maps | Range |
 |---|---|---|
-| **Signoff** (default) | severity of the chosen candidate | fixed: the passing ramp up to 1.0, the failing ramp from 1.0 to the clamp at 2.0× |
-| **Ramp** | % of the chosen candidate on a palette | automatic `min → P99.5` by default, or set with the handles or the popover |
-| **Bands** | % in 2–12 discrete bands | generated equal, by quantile, or anchored at the limits |
+| **Signoff** (default for the signoff result; not offered for display results) | severity of the chosen candidate | fixed: the passing ramp up to 1.0, the failing ramp from 1.0 to the clamp at 2.0× |
+| **Ramp** (default for display results) | the chosen candidate's value on a palette | automatic `min → P99.5` by default, or set with the handles or the popover |
+| **Bands** | the value in 2–12 discrete bands | generated equal, by quantile, or anchored at the limits (signoff result) or the exploration limit (display results) |
 
-- The **Signoff ramps** are tokens ([1.3](01-visual-system-and-tokens.md#signoff-ramps)): a
+Each result keeps its own colour state ([5.3](05-map-power-grid-and-layers.md#colour-modes)); the
+popover and the ramp bar always edit the state of the result on the map.
+
+- The **Signoff ramps** are tokens ([1.1](01-visual-system-and-tokens.md#signoff-ramps)): a
   steel-blue
   passing ramp, and a failing ramp that brightens with severity within one hue family (crimson →
   coral → near-white). The failing ramp contains no amber, which would collide with the power rail,
@@ -146,7 +153,8 @@ Bands      [ 6 ]   [ Equal | Quantile | At limits ]
                                         [ Advanced… ]   [ Reset ]
 ```
 
-- **Auto ranges:** P99.5 (default), min → max, P1 → P99, 0 → limit.
+- **Auto ranges:** P99.5 (default, `min → P99.5`), min → max, P1 → P99, and 0 → limit for the
+  signoff result. The Range fields use the result's unit.
 - **Outside the range:** below `Clamp | Transparent | Colour`; above `Clamp | Colour`.
   `Transparent` lets the dark die show through; plain black is not offered, because it is
   1.12:1 against the canvas.

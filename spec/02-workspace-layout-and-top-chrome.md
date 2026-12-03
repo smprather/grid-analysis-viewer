@@ -14,28 +14,28 @@ Default size **1600 × 980 px**; usable down to **1280 × 800 px**; HiDPI-aware 
 +---------------------------------------------------------------------------------------------------------------+
 | File  Edit  Select  View  Analysis  Map  Help                                                                 | 24
 +---------------------------------------------------------------------------------------------------------------+
-| [core_tile_top · dynamic_vec ▾] [Files 3] | [IR · WIN · EFF ▾] | [Rules (6) ▾] [▲ FAIL 655] [⌕] [↶][↷][?]     | 40
+| [core_tile_top · dynamic_vec ▾] [Files 3] | [Dynamic IR · WIN · EFF ▾] | [Rules 6+1 ▾] [▲ FAIL 655] [⌕][↶][↷] | 40
 +---------------------------------------------------------------------------------------------------------------+
 | FILTER rule=clk_tree › WIN·EFF≥2.0%  1,842 of 3,867,571  ✕ ║ SELECT  Box A  318  [Keep] [Exclude]  ✕          | 34
 +---------------------------------------------------------------------------------------------------------------+
-| IN SELECTION 318 | FAILING 142 (612 in filter) | WORST 1.40× +2.62 % | AT RISK 41 | PEAK 9.1 % | NA 0         | 40
+| IN SELECTION 318 | FAILING 142 (612 in filter) | WORST 1.40× +2.62 % | AT RISK 41 | PEAK 9.12 % | NA 0        | 40
 +------------------------+-------------------------------------------------------+------------------------------+
-| TRIAGE | VIEWS       ◂ | MAP [Signoff|Ramp|Bands] [Fit] [Nets ▾] │ LAYERS   ⤢  | INSPECTOR          ‹ › ⤢ ◂   |
-| VERDICT ▲ FAIL 655     |                                         │ [x] M4      | PINNED · Worst #1 · H1     ✕ |
-|          EFF PWR GND   |                                         │ [ ] V3      | …/u_clk_spine/u_clk_buf_14   |
-|  WIN     655  —   0    |                                         │ ┌◆ M3       | ▲ FAIL 9.12 % +2.62  1.40×   |
-|  ELAPSE    —  —   —    |               map canvas                │ ●  V2       | WHY (percentile in net)      |
-| RULES  project · 6     |              926 × 747 px               │ └◆ M2       |  Reff 142.8 Ω   P97 ███████  |
-|  clk_tree  6.5 %  612  |                                         │ [ ] V1      |  Psw  0.221 mW  P99 ████████ |
-|  default   8.0 %   43  | +--------+                   +---------+│ [x] M1      | WHERE THE DROP GOES …        |
-| HOTSPOTS 9     [ / ]   | | legend |    ├─100 µm ─┤    | minimap |│             +------------------------------+
-| ›H1 412 regional ▇▇▇   | +--------+                   +---------+│             | DISTRIBUTION x[%|×limit] ⚙ ⤢ |
-|  H2 198 cluster  ▇▇    |                                         │             |  ▁▂▅█▇▅▃▂▁    ┊       ▁      |
-|  H3   1 isolated ▇     |                                         │             |  [ pass ====== ┊ == fail ]   |
+| TRIAGE | VIEWS       ◂ | MAP [Signoff|Ramp|Bands] [Fit] [Nets ▾] [Layers ▾] [⤢]| INSPECTOR          ‹ › ⤢ ◂   |
+| VERDICT ▲ FAIL 655     |                                           ┌ M4        | PINNED · Worst #1 · H1     ✕ |
+|          EFF PWR GND   |                                           │ V3        | …/u_clk_spine/u_clk_buf_14   |
+|  WIN     655  —   0    |                                          ┌◆ M3        | ▲ FAIL 9.12 % +2.62  1.40×   |
+|  ELAPSE    —  —   —    |               map canvas                 ● V2         | WHY (percentile in net)      |
+| RULES  project · 6+1   |               926 × 747 px               └◆ M2        |  Reff 76.68 Ω  P97 ██████    |
+|  clk_tree  6.5 %  612  |                                           │ V1        |  Switching 0.221 mW  P99 ██  |
+|  default   8.0 %   43  | +--------+                  +---------+  └ M1         | WHERE THE DROP GOES …        |
+| HOTSPOTS 9     [ / ]   | | legend |    ├─100 µm─┤    | minimap |   strip       +------------------------------+
+| ›H1 412 regional ▇▇▇   | +--------+                  +---------+               | DISTRIBUTION x[%|×limit] ⚙ ⤢ |
+|  H2 158 cluster  ▇▇    |                                                       |  ▁▂▅█▇▅▃▂▁    ┊       ▁      |
+|  H3   1 isolated ▇     |                                                       |  [ pass ====== ┊ == fail ]   |
 +------------------------+-------------------------------------------------------+------------------------------+
-| Instances 1,842 | Hotspots 9 | Cells 412 | Rules 6 | Supplies 4 | Switches 1,248 | Pads 64 | …   [⌃]          | 30
+| Instances 1,842 | Hotspots 9 | Cells 21 | Rules 7 | Supplies 4 | Switches 1,248 | Regions 1 | Pads 64 | » [⌃] | 30
 +---------------------------------------------------------------------------------------------------------------+
-| ▲ 9.12 % (68.4 mV) 1.40× | CLKBUF_X16_ULVT · VDD_MATH_SW arc | M7 VDD_CORE 0.48 µm | 214.620, 518.105 µm | ⚠ 2| 24
+| ▲ 9.12 % (68.4 mV) 1.40× | CLKBUF_X16_ULVT · VDD_MATH_SW arc | M1 followpin | 214.600, 517.800 µm | ⚠ 2       | 24
 +---------------------------------------------------------------------------------------------------------------+
         280 px                          ~926 px at 1600 wide                               380 px
 ```
@@ -43,11 +43,11 @@ Default size **1600 × 980 px**; usable down to **1280 × 800 px**; HiDPI-aware 
 | Region | Size | Content |
 |---|---|---|
 | Menu bar | 24 px | [2.5](#menus) |
-| Header | 40 px | run, files, quantity, rules, design verdict, command palette, undo/redo, help ([2.2](#header)) |
+| Header | 40 px | run, files, result and quantity, rules, design verdict, command palette, undo/redo, help ([2.2](#header)) |
 | Scope bar | 34 px | FILTER and SELECT ([4.2](04-filtering-selection-and-kpis.md#scope-bar)) |
 | KPI strip | 40 px | scope-labelled figures ([4.6](04-filtering-selection-and-kpis.md#kpi-strip)) |
 | Navigator | 280 px, or a 40 px rail | the triage loop ([7.1](07-navigator-inspector-and-tables.md#navigator)) |
-| Map | the rest | canvas with legend, minimap and scale bar drawn over it; the Layers sidebar docks beside the map ([5.1](05-map-power-grid-and-layers.md#anatomy), [5.7](05-map-power-grid-and-layers.md#layers)) |
+| Map | the rest | canvas with legend, minimap, scale bar and layer strip drawn over it ([5.1](05-map-power-grid-and-layers.md#anatomy)) |
 | Right column | 380 px (340 below 1440 px wide), or a 40 px rail | Inspector on top (flexible height), Distribution below (260 px, collapsible) |
 | Tables | 30 px strip; opens to its last height (220 px by default) | [7.4](07-navigator-inspector-and-tables.md#tables) |
 | Status bar | 24 px | [2.4](#status-bar) |
@@ -64,10 +64,9 @@ Measured map-canvas sizes (Tables collapsed):
 | 1600 × 980 | **926 × 747 (44%)** | ≈ 1,166 × 747 | ≈ 1,506 × 747 |
 | 1920 × 1080 | 1,246 × 785 (50%) | ≈ 1,486 × 785 | ≈ 1,826 × 785 |
 
-The layer controls are the one surface the map lends width to: the Layers sidebar
-([5.7](05-map-power-grid-and-layers.md#layers)) docks beside the map, about 230 px while open and
-closed by default, so the measured map sizes above hold. The rail columns are computed with the
-same formula as the measured ones.
+A conventional 244 px layers drawer would take that much width away while tracing (682 px left at
+1600 wide). The layer strip is drawn over the canvas edge and takes none. The rail columns are
+computed with the same formula as the measured ones.
 
 ### Collapse and maximize
 
@@ -83,12 +82,13 @@ same formula as the measured ones.
 As the window narrows, space is given up in this order:
 
 1. The run chip shrinks to its minimum (middle-elided; full name in its tooltip).
-2. The Navigator collapses to its rail (below 1440 px wide).
-3. The right column narrows to 340 px; the Distribution collapses to its header (below 1280 px
+2. The result selector elides the result's label to 10 characters.
+3. The Navigator collapses to its rail (below 1440 px wide).
+4. The right column narrows to 340 px; the Distribution collapses to its header (below 1280 px
    wide or 760 px tall).
-4. Scope-bar chips collapse into `+N ▾`.
-5. The command-palette field shrinks to an icon.
-6. Status-bar fields drop out whole, lowest priority first.
+5. Scope-bar chips collapse into `+N ▾`.
+6. The command-palette field shrinks to an icon.
+7. Status-bar fields drop out whole, lowest priority first.
 
 ### No layout jumps
 
@@ -102,29 +102,48 @@ present in every mode, and hovering never swaps the Inspector's content.
 ## 2.2 The header (40 px)
 
 ```
-[core_tile_top · dynamic_vec ▾] [Files 3] | [IR · WIN · EFF ▾] | [Rules: project (6) ▾] [▲ FAIL 655] | [⌕ Search  Ctrl+K] [↶][↷] [?]
- run chip                        files       quantity selector    rules chip              verdict chip    command palette     icons
+[core_tile_top · dynamic_vec ▾] [Files 3] | [Dynamic IR · WIN · EFF ▾] | [Rules: project (6+1) ▾] [▲ FAIL 655] | [⌕ Search  Ctrl+K] [↶][↷] [?]
+ run chip                        files       result selector              rules chip                verdict chip    command palette     icons
 ```
 
-Measured minimum width about 1,060 px, so the header fits at 1280 with room left for the run name.
+The header's minimum width is about 1,160 px (an estimate, to be measured with the bundled fonts),
+so it fits at 1280.
 
-- **Run chip:** design and run name, middle-elided. Its popover holds the run's details (run
-  directory, analysis type, instance count, date) and the Supplies table
+- **Run chip:** design and run name, middle-elided. Its popover holds the run's details (bundle
+  directory, producer, created, instance and arc counts, the result catalog) and the Supplies table
   ([3.2](03-data-model-and-signoff-rules.md#supplies)). It reserves the slot for a second run when
-  multi-run loading arrives ([9.1](09-roadmap-and-future.md#multi-run)).
+  multi-run loading arrives ([9.2](09-roadmap-and-future.md#multi-run)).
 - **Files:** the number of loaded inputs; opens the Input Files dialog (`Ctrl+I`).
-- **Quantity selector** (`IR · WIN · EFF ▾`): analysis family, window and metric in one control. Its
-  popover shows the verdict matrix and the family list (IR drop, Reff, LRP, current and power, power
-  density). `1` `2` select the window and `E` `P` `G` the metric. Options that don't apply
-  (windows in a static run, IR controls in a non-IR family) are disabled with a reason, never
-  removed.
-- **Rules chip:** the rule set's source and size (`Rules: project (6)`); opens the Rules dialog
-  (`T`). In WHAT-IF it shows the `WHAT-IF · 2 changes` badge.
+- **Result selector** (`Dynamic IR · WIN · EFF ▾`): which result is on the map and which of its
+  quantities, in one control ([3.1.1](03-data-model-and-signoff-rules.md#results)). `Q` opens it;
+  `Shift+Q` switches back to the previous result. Its popover:
+
+```
+RESULT                                                                 run dynamic_vec
+  1 ● Dynamic IR       arc        WIN · ELAPSE × EFF · PWR · GND      signoff · 6+1 rules
+  2   Static IR        arc        EFF · PWR · GND                     display
+  3   Reff             arc        EFF · PWR · GND  (Ω)                display
+  4   LRP resistance   arc        EFF · PWR · GND  (Ω) · 5,946 traces display
+  5   Power            instance   total · internal · switching · leakage (mW)    display
+  6   Power density    tile 50 µm total (W/mm²)                       display
+  WINDOW [ WIN | ELAPSE ]     METRIC [ EFF | PWR | GND ]     FIELD [ total ▾ ]
+  VERDICT  ▲ FAIL 655           EFF   PWR   GND
+                         WIN    655    —     0
+                         ELAPSE   —    —     —
+```
+
+  - Digits `1`…`9` pick a result while the popover is open; arrow keys and `Enter` work too.
+  - `1` `2` (outside the popover) select the first and second window, and `E` `P` `G` the metric, of
+    the result on the map. Controls that don't apply (windows of a static result, metrics of an
+    instance result, any of them for a result still loading) are disabled with a reason, never
+    removed.
+  - Switching results keeps the camera, the pinned object, FILTER, SELECT and the net selection.
+    Each result keeps its own colour state ([5.3](05-map-power-grid-and-layers.md#colour-modes)).
+- **Rules chip:** the rule set's source and size (`Rules: project (6+1)`: six rules and one switch
+  rule); opens the Rules dialog (`T`). In WHAT-IF it shows the `WHAT-IF · 2 changes` badge.
 - **Verdict chip:** the design verdict ([3.8](03-data-model-and-signoff-rules.md#verdict)),
-  always visible and never scoped — or, when the evidence is incomplete or the session is
-  report-only, the **report check**, named as a check and never PASS-styled. Its popover breaks the
-  result down by quantity and by supply, and lists what wasn't evaluated, what's unknown, and what
-  is missing.
+  always visible and never scoped, whichever result is on the map. Its popover breaks the verdict
+  down by quantity and by supply, and lists what wasn't evaluated and what's unknown.
 - **Command palette** (`Ctrl+K`): [8.3](08-interaction-and-state.md#palette).
 - **Undo / Redo** as icons whose tooltips name the action (`Undo: Keep selection`); **Help** (`?`,
   `F1`) opens the keyboard and mouse reference.
@@ -149,8 +168,9 @@ One line of **fixed fields in priority order**. When space runs out, the lowest-
 out whole instead of the line being cut mid-word.
 
 ```
-[▲ 9.12 % (68.4 mV)  1.40×] [ CLKBUF_X16_ULVT · VDD_MATH_SW arc ] [ M7 VDD_CORE stripe 0.48 µm · V67 2×4 ] [ 214.620, 518.105 µm ] [ 1 px = 0.08 µm ] [ ⚠ 2 ]
- value and severity          master cell and arc                    grid shape (dropped first)                coordinates             scale              message log
+[▲ 9.12 % (68.4 mV)  1.40×] [ CLKBUF_X16_ULVT · VDD_MATH_SW arc ] [ M1 VDD_MATH_SW followpin 0.090 ] [ 214.600, 517.800 µm ] [ 1 px = 0.08 µm ] [ ⚠ 2 ]
+ value and severity          master cell and arc                    grid shape or trace element          coordinates             scale              message log
+                                                                    (dropped first)
 ```
 
 - **Map and histogram hover readouts are docked here** by default, so nothing floats over the data
@@ -174,12 +194,12 @@ learn their keys.
 
 | Menu | Contents |
 |---|---|
-| **File** | Open run… · Recent runs ▸ · Input files… (`Ctrl+I`) · Open session… (`Ctrl+O`) · Save session (`Ctrl+S`) · Save session as… (`Ctrl+Shift+S`) · Recent sessions ▸ · Export ▸ (current table, screenshot, report) · Preferences… (`Ctrl+,`) · Quit (`Ctrl+Q`) |
+| **File** | Open run… · Recent runs ▸ · Input files… (`Ctrl+I`) · Open session… (`Ctrl+O`) · Save session (`Ctrl+S`) · Save session as… (`Ctrl+Shift+S`) · Recent sessions ▸ · Export ▸ (current table, screenshot) · Preferences… (`Ctrl+,`) · Quit (`Ctrl+Q`) |
 | **Edit** | Undo (`Ctrl+Z`) · Redo (`Ctrl+Shift+Z`) · History… · Copy · Copy view reference (`Ctrl+Shift+C`) · Find… (`Ctrl+F`) · Command palette… (`Ctrl+K`) |
 | **Select** | Failing (`Ctrl+Shift+F`) · At risk · By query… (`/`) · Keep (`K`) · Exclude (`X`) · Clear selection (`Ctrl+D`) · Clear filters (`Ctrl+Backspace`) · Sets ▸ · Selection in context / only (`O`) |
-| **View** | Fit (`F`) · Zoom to pinned (`Z`) · Zoom to selection (`Shift+Z`) · Back / Forward (`Alt+←` / `Alt+→`) · Panels ▸ · Maximize ▸ (`Ctrl+1`…`4`, `Ctrl+0`) · Readout unit (`U`) · Minimap · Scale bar · Layers sidebar (`L`) |
-| **Analysis** | Quantity ▸ (`1` `2` `E` `P` `G`) · Family ▸ · Rules… (`T`) · Supplies… · Colour mode ▸ · Colours… · Hotspot settings… |
-| **Map** | Nets… · Overlays ▸ (Worst markers `W`, Hotspots `H`, …) · Next / previous hotspot (`]` / `[`) · Next / previous worst (`N` / `Shift+N`) · Measure (`M`) · Peek (hold `A`; latch `Shift+A`) · Bracket up / down (`PgUp` / `PgDn`) · Power-grid colours ▸ (by net, by layer) |
+| **View** | Fit (`F`) · Zoom to pinned (`Z`) · Zoom to selection (`Shift+Z`) · Back / Forward (`Alt+←` / `Alt+→`) · Panels ▸ · Maximize ▸ (`Ctrl+1`…`4`, `Ctrl+0`) · Readout unit (`U`) · Minimap · Scale bar · Layer strip (`L`) |
+| **Analysis** | Result ▸ (`Q`) · Previous result (`Shift+Q`) · Quantity ▸ (`1` `2` `E` `P` `G`) · Rules… (`T`) · Supplies… · Colour mode ▸ · Colours… · Hotspot settings… |
+| **Map** | Nets… · Layers… · Overlays ▸ (Worst markers `W`, Hotspots `H`, LRP trace `R`, …) · Zoom to trace (`Shift+R`) · Next / previous hotspot (`]` / `[`) · Next / previous worst (`N` / `Shift+N`) · Measure (`M`) · Peek (hold `A`; latch `Shift+A`) · Bracket up / down (`PgUp` / `PgDn`) · Power-grid colours ▸ (by net, by layer) |
 | **Help** | Keyboard and mouse (`F1`, `?`) · Glossary · Diagnostics ▸ (performance profile, copy diagnostic info) · About (version, build, Qt version) |
 
 ---
@@ -189,55 +209,53 @@ learn their keys.
 
 Every way of loading data (command line, `File → Open run`, drag and drop, the empty-state panel)
 goes through this dialog's staging and validation. It is one list, one row per slot, each row in
-the state **Empty → Staged → Loaded** (→ *Unloaded* for secondary collateral).
+the state **Empty → Staged → Loaded**.
 
 ```
-INPUT FILES                                                                                      ✕
-Session  core_tile_top · run dynamic_vec · started 09:12                          fingerprint 3f9a…
+INPUT FILES                                                                                        ✕
+Session  core_tile_top · run dynamic_vec · started 09:12                            fingerprint 3f9a…
 
- SLOT              STATE    FILE(S)                                   PARSED                     CHECK Analysis run      Loaded   …/ir_r12/  (dynamic)                      3,867,571 inst · 4 nets    ✓
- DEF               Loaded   core_tile_top.def.gz  (from run log)      3,867,571 comps            ✓
-                                                                      19.16 M PG shapes and vias
- LEF / tech LEF    Loaded   tech.tlef + 12 LEF  (from run log)        39 layers                  ✓
- Liberty           Staged   3 files                        [Clear]    —                          —
- Timing windows    Empty    [Add files…]            enables: not yet specified Auxiliary data    Empty    [Browse…]               enables: not yet specified
+ SLOT             STATE    SOURCE                                  PARSED                                 CHECK
+ Run              Loaded   …/runs/dynamic_vec/  (run bundle)       3,867,571 inst · 3,886,979 arcs ·      ✓
+                                                                   4 nets · 6 results · 5,946 traces
+ DEF              Loaded   core_tile_top.def.gz  (from the run)    3,867,571 comps ·                      ✓
+                                                                   1.32 M PG shapes and vias
+ LEF / tech LEF   Loaded   tech.lef + 2 LEF  (from the run)        31 layers · 38 macros                  ✓
 
- CONSISTENCY  ✓ one ground net (VSS)   ✓ every supply net has a nominal (3 from the log, 1 via the tree)
-              ✓ instance names 100.0 % matched (run ↔ DEF)   ✓ PG nets match
-              ⚠ DEF is 2 days newer than the run results; they may not reflect it
+ RESULTS      ● Dynamic IR (signoff) ✓   Static IR ✓   Reff ✓   LRP resistance ✓   Power ✓   Power density ✓
 
- [Reveal in file manager] [Copy paths]                [Restart with run only…]   [Load staged]
+ CONSISTENCY  ✓ one ground net (VSS)   ✓ every supply net has a nominal (3 from the run, 1 via the tree)
+              ✓ instance names 100.0 % matched (run ↔ DEF)   ✓ PG nets match   ✓ 5,946 traces consistent
+              ⚠ DEF is 2 days newer than the run; its results may not reflect it
+
+ [Reveal in file manager] [Copy paths]                  [Restart with run only…]   [Load staged]
 ```
 
-- **The run, the DEF and the LEFs are required and load together.** When the run's logs record the
-  DEF and LEF files
-  the analysis read, those paths are pre-filled and flagged if the files changed since.
-- **Atomic publication.** A load replaces the current run only when it passes all the checks; a
-  failed or cancelled load leaves the session exactly as it was.
-- **The DEF always yields instances and power-grid shapes** in one atomic load. There is no
-  separate power-grid load. A voltage report can also be opened alone, as a **report-only**
-  session ([3.1](03-data-model-and-signoff-rules.md#report-only)).
+- **The run, the DEF and the LEFs are required and load together.** The run names the design files
+  it was analyzed with ([10.2](10-run-bundle-and-file-formats.md#manifest)); those paths are
+  pre-filled and flagged if the files changed since.
+- **The DEF always yields instances and power-grid shapes**, read in parallel. There is no separate
+  power-grid load.
 - **PARSED** shows what each file contributed; **CHECK** shows the load checks
-  ([3.1](03-data-model-and-signoff-rules.md#session)); **CONSISTENCY** lists cross-file results.
+  ([3.1](03-data-model-and-signoff-rules.md#session)); **RESULTS** lists the catalog with each
+  result's state (`loading`, ✓, or an error); **CONSISTENCY** lists cross-file results.
 - **Locking:** a loaded file can't be replaced in the session, so no silent cross-file skew is
-  possible. Liberty, timing windows and auxiliary data can be unloaded; the unload is recorded in
-  the
-  provenance (`Liberty unloaded 14:02`).
+  possible.
 - **Restart with run only…** keeps the parsed run in memory and resets the other slots, so picking
   the wrong DEF doesn't cost a full re-parse of a multi-million-instance run.
 - **Progress:** loading shows named stages (read, parse, index, first render) with elapsed time and
-  an estimate. Reading the DEF's instances and its PG shapes in one pass or in two concurrent
-  reads is an implementation option; both belong to one staged load. **Cancel** is always
-  available, and the UI stays usable while collateral loads.
+  an estimate. The DEF's instances and its PG shapes are read in parallel, each with its own
+  progress. Display results may finish after the first frame ([10.4](10-run-bundle-and-file-formats.md#bundle-validation)).
+  **Cancel** is always available, and the UI stays usable while design files load.
 
 ---
 
 <a id="empty-state"></a>
 ## 2.7 The empty state
 
-Launched with no arguments, the map area shows a centred **"Open an analysis run directory"** panel:
+Launched with no arguments, the map area shows a centred **"Open an analysis run"** panel:
 primary buttons, a list of **recent runs** (with their verdicts, when cached), and a drag-and-drop
-target for directories and files. Every other panel shows a one-line explanation of what will
+target for run directories. Every other panel shows a one-line explanation of what will
 appear there once a run is loaded.
 
 ---
@@ -249,9 +267,9 @@ Controls are placed by how often they change:
 
 | How often | Examples | Where |
 |---|---|---|
-| Constantly | the map, hover readouts, layer visibility and the bracket | on the canvas: legend, minimap, scale bar; the Layers sidebar while tracing |
-| Often | quantity and window, net selection, the pinned object, the triage list | header selector, Nets popover, Inspector, Navigator |
-| Sometimes | colour mode and range, histogram settings, tables | colour popover, histogram `⚙`, the tables strip |
+| Constantly | the map, hover readouts, layer visibility and the bracket | on the canvas: legend, minimap, scale bar, layer strip |
+| Often | result, quantity and window, net selection, the pinned object, the triage list | result selector, Nets popover, Inspector, Navigator |
+| Sometimes | overlays, heatmap opacity, grid geometry classes, colour mode and range, histogram settings, tables | Layers popover, colour popover, histogram `⚙`, the tables strip |
 | Rarely | everything in the dialogs below | dialogs and windows, out of the main window |
 
 | Dialog or window | Holds |
@@ -260,7 +278,7 @@ Controls are placed by how often they change:
 | **Rules** (`T`) | rule editing and audit ([4.5](04-filtering-selection-and-kpis.md#rules-editor)) |
 | **Advanced colour** | palette editing, perceptual checks, transfer functions, bands table, colour specs ([6.5](06-distribution-and-color.md#advanced-colour)) |
 | **Power-grid appearance** | net and layer colours, casing, layer presets |
-| **Hotspot settings** | clustering radius, minimum members, classification thresholds |
+| **Hotspot settings** | clustering radius, minimum members, class and cause thresholds ([7.2](07-navigator-inspector-and-tables.md#hotspots)) |
 | **Input files** (`Ctrl+I`) | [2.6](#input-files) |
 | **History** | the undo history ([8.5](08-interaction-and-state.md#undo)) |
 | **About** | version, build hash, Qt version |
@@ -280,14 +298,14 @@ defaults** stays reversible until OK.
 | Hover | Hover readout | **Docked in the status bar** · Floating at the cursor |
 | | Inspector hover strip | **off** |
 | Readouts | Readout unit | **%** · % (mV) |
-| | Number format | **automatic by unit** · fixed · scientific · engineering |
+| | Number format | **fixed by unit** ([1.2](01-visual-system-and-tokens.md#type)) · scientific · engineering |
 | Map and grid | Default grid colouring | **by net** · by layer |
 | | Minimum cell-label size | 6–16 pt, **8 pt** |
 | | Bracket exits (dimmed via layers just outside the bracket) | **on** |
+| | LRP trace overlay when an instance is pinned | **on** |
 | Appearance | UI scale | **follow the system** · 100–200 % |
 | | Legend font size | 12–24 px, **12 px** (the 9 pt floor) |
 | | Animations | **on** |
 | | Remote-display mode ([8.9](08-interaction-and-state.md#remote)) | **suggested automatically** |
-| | Export theme | **dark** · light |
 | Shortcuts | Shortcut editor | per command, with conflict detection; import and export |
-| Startup | Restore last session · Project rules path · Default panel states | |
+| Startup | Restore last session · Rules file path (otherwise `GAV_RULES`) · Default panel states | |

@@ -7,9 +7,9 @@ test fixture and file name in this repository.
 
 - Never name a real IR-drop or EM analysis tool, an EDA vendor, or a tool-specific term, commercial
   or open source. Don't imitate any real tool's file formats, report layouts or command names either.
-- Describe things generically: "the analysis run", "the run's logs", "least-resistance path (LRP)",
+- Describe things generically: "the analysis run", "the run bundle", "least-resistance path (LRP)",
   "effective resistance (Reff)", "a remote desktop".
-- Standard design formats (DEF, LEF, Liberty) may be named; the spec uses them.
+- Standard formats (DEF, LEF, JSON, Apache Parquet) may be named; the spec uses them.
 - Run `python3 scripts/check_neutral_terms.py` before every commit. It must exit 0. If it flags a
   word, rephrase generically; never substitute another product name.
 
@@ -24,13 +24,16 @@ test fixture and file name in this repository.
 
 ## 3. Synthetic data only
 
-- Generate data from the entities of [spec chapter 3](spec/03-data-model-and-signoff-rules.md):
-  runs, supply nets and their topology, arcs and their quantities, rules, pads, switches, cells and
-  placement, the layer stack and power-grid shapes.
-- Reproduce the **golden runs** of spec section 3.9 exactly, so every number in the spec's examples
-  and mockups can be checked against the implementation. Larger random data sets are welcome for
-  performance work.
+- All data comes from the generator `gav-synth` of
+  [spec chapter 11](spec/11-synthetic-data.md), written in the formats of
+  [spec chapter 10](spec/10-run-bundle-and-file-formats.md).
+- The **golden runs** must reproduce every anchor of spec section 11.5 exactly; the implementation's
+  tests assert the same anchors through the viewer's own code. Figures in mockups that aren't
+  anchors are illustrative.
+- Generated data is written outside the repository (or under `target/` for tests) and never
+  committed. Layout-based datasets are built from design files the user supplies locally.
 - Keep generators deterministic (seeded), so screenshots and tests are reproducible.
+- Build in the order of [spec README section 6](spec/README.md#build-order).
 
 ## 4. Rules from the spec that are easy to get wrong
 
@@ -38,8 +41,11 @@ test fixture and file name in this repository.
   on single values ([3.3](spec/03-data-model-and-signoff-rules.md#units)).
 - **One arc per instance per view**, chosen by normalized severity, drives colour, rank, counts and
   the histogram ([3.6](spec/03-data-model-and-signoff-rules.md#views)).
-- **The design verdict never changes with FILTER, SELECT, the net selection or the colour mode**
-  ([3.8](spec/03-data-model-and-signoff-rules.md#verdict)).
+- **The design verdict never changes with FILTER, SELECT, the net selection, the result on the map
+  or the colour mode** ([3.8](spec/03-data-model-and-signoff-rules.md#verdict)). Only the signoff
+  result has rules; display results have none ([3.1.1](spec/03-data-model-and-signoff-rules.md#results)).
+- **LRP traces are rendered as the run provides them**, never computed or rerouted
+  ([3.10](spec/03-data-model-and-signoff-rules.md#traces)).
 - **Hover readouts show the master cell, never the instance path**
   ([5.9](spec/05-map-power-grid-and-layers.md#hover)).
 - **Colours come from the tokens** of [chapter 1](spec/01-visual-system-and-tokens.md);
