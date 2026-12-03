@@ -1,0 +1,24 @@
+[project]
+name = "ir-drop-viewer-gui-review"
+version = "0.1.0"
+description = "IR-drop signoff viewer: run-bundle reader, evaluation engine and Qt GUI per the design spec"
+readme = "README.md"
+authors = [
+    { name = "Myles Prather", email = "smprather@gmail.com" }]
+requires-python = ">=3.13"
+dependencies = [
+    "PyQt6>=6.12,<7",
+    "pyarrow>=18,<27",
+]
+
+[project.scripts]
+ir-drop-viewer-gui-review = "ir_drop_viewer_gui_review.cli:main"
+
+[tool.pytest.ini_options]
+markers = [
+    "gui: headless GUI tests (PyQt6, offscreen platform)",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
